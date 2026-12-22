@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f4ecd9">
-<title>사주콘 (SAJUCON) · 내 사주 이모티콘 — LIVE PREVIEW</title>
-<meta name="description" content="사주콘(SAJUCON) 라이브 프리뷰 — 내 사주 이모티콘: 만세력 4기둥·오행 계산, 69장 4단 레이어 캐릭터, 연주 천간 오행색, 둘이 투샷, 카드 저장">
+<meta name="theme-color" content="#F4EFE6">
+<title>사주콘 (SAJUCON) · 내 사주 이모티콘</title>
+<meta name="description" content="사주콘(SAJUCON) — 내 사주 이모티콘: 만세력 사주 감정서, 내 띠 캐릭터와 말풍선, 오늘의 총운·연애·금전·건강·직장 운세, 인연 케미 감정, 행운 소품">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/stage.css">
@@ -13,9 +13,7 @@
 </head>
 <body>
 
-<div class="preview-banner" id="preview-banner">
-  🧪 <b>실제 서비스 프리뷰</b> <span>— 로그인·결제·LLM 심층 풀이는 키/계약 후 연결 · 내 사주 이모티콘 「사주콘(SAJUCON)」</span>
-</div>
+<div class="preview-banner" id="preview-banner">프리뷰 에디션 · 결제 및 심층 AI 감정은 추후 연결</div>
 
 <div class="app pv-app" id="app">
 
@@ -24,18 +22,18 @@
       <span class="brand-mark">四</span>
       <span class="brand-text">사주콘 · SAJUCON</span>
     </div>
-    <span class="live-pill">LIVE PREVIEW</span>
+    <span class="brand-sub">PRIVATE SAJU EDITION</span>
   </header>
 
   <!-- ===================== 1단계: 입력 화면 ===================== -->
   <main id="screen-input">
     <section class="hero">
       <p class="hero-kicker"><span class="hero-dot"></span>2027 정미년(丁未年) · 전통 명리 기반</p>
-      <h1 class="hero-title">내 사주 이모티콘 만나기</h1>
-      <p class="hero-sub">생년월일시만 넣으면 사주팔자 4기둥 · 오행 밸런스 · 2027 정미년 키워드를 실제 만세력으로 계산하고, 내 띠 이모티콘의 오늘 착장을 보여 드립니다.</p>
+      <h1 class="hero-title">내 사주를,<br>한 장의 감정서로</h1>
+      <p class="hero-sub">생년월일시만 넣으면 사주팔자 4기둥과 오행 밸런스, 인기 운세 다섯 가지와 오늘을 채워 줄 행운 소품까지 — 브라우저에서 바로 읽어 드립니다.</p>
       <div class="hero-badges">
         <span>생년월일시 저장 없음</span>
-        <span>69장 실제 에셋</span>
+        <span>만세력 4기둥 계산</span>
         <span>참고·재미용</span>
       </div>
     </section>
@@ -97,8 +95,8 @@
       <p id="form-error" class="form-error" role="alert" hidden></p>
 
       <button type="submit" class="btn btn-primary btn-xl" id="btn-submit">
-        내 사주콘 무료로 보기
-        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        내 사주 감정서 무료로 보기
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
       <p class="privacy-note">
         <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M7 10V8a5 5 0 0 1 10 0v2M6 10h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
@@ -110,49 +108,101 @@
   <!-- ===================== 2단계: 결과 화면 ===================== -->
   <main id="screen-result" hidden>
     <div class="result-top">
-      <button type="button" class="btn btn-ghost" id="btn-back">← 다시 입력</button>
-      <span class="result-badge">브라우저에서 계산한 실제 만세력</span>
+      <button type="button" class="btn btn-ghost" id="btn-back">← 다시 감정하기</button>
+      <span class="result-edition">TODAY’S SAJU APPRAISAL</span>
     </div>
 
     <div class="pv-layout">
+      <!-- 좌측: 캐릭터 무대 + 공유 -->
       <section class="pv-left">
-        <div class="alias-row" id="alias-row"></div>
-
-        <div class="stage-wrap">
-          <div class="stage pv-stage" id="pv-stage" role="button" tabindex="0" aria-label="사주콘 캐릭터 무대 — 누르면 이미지와 한줄평 공유"></div>
-          <p class="stage-hint" id="stage-hint">👆 이미지를 누르면 공유(이미지+한줄평)</p>
+        <div class="stage-frame">
+          <div class="stage pv-stage" id="pv-stage" role="button" tabindex="0" aria-label="사주콘 캐릭터 무대 — 누르면 이미지와 한마디 공유"></div>
         </div>
+        <p class="stage-hint" id="stage-hint">이미지를 누르면 이미지와 한마디를 공유합니다</p>
 
         <div class="pv-actions">
-          <button class="btn btn-primary full" id="btn-share-img" type="button">💬 이미지+한줄평 공유</button>
-          <button class="btn btn-outline" id="btn-save-png" type="button">PNG 저장 (1080×1350)</button>
-          <button class="btn btn-outline" id="btn-save-gif" type="button">GIF 저장 (움짤)</button>
+          <button class="btn btn-primary pv-share" id="btn-share-img" type="button">이미지 · 한마디 공유</button>
+          <button class="btn btn-outline" id="btn-save-png" type="button">PNG 저장</button>
+          <button class="btn btn-outline" id="btn-save-gif" type="button">GIF 움짤</button>
         </div>
 
-        <div class="panel">
-          <div class="panel-title">연주 천간 오행색 <span>60갑자 5색 · 생년 자동 매칭</span></div>
-          <div class="tint-row" id="tint-row"></div>
-        </div>
-
-        <div class="panel">
-          <div class="panel-title">오늘 운세 점수 <span>뱃지·스티커 체험</span></div>
-          <div class="score-row" id="score-row"></div>
-          <div class="score-slider">
-            <input type="range" id="score-range" min="0" max="100" value="75" step="1" aria-label="오늘 점수">
-            <span class="score-val" id="score-val">75점</span>
-            <span class="score-mood" id="score-mood">무난</span>
+        <details class="bubble-edit" id="bubble-edit">
+          <summary>말풍선 한마디 바꾸기</summary>
+          <div class="bubble-edit-body">
+            <div class="bubble-presets" id="bubble-presets"></div>
+            <div class="bubble-custom">
+              <input type="text" id="bubble-input" maxlength="15" placeholder="15자 이내 (비우면 자동)" aria-label="말풍선 문구 직접 입력">
+              <button type="button" class="btn-mini" id="btn-bubble-apply">적용</button>
+              <button type="button" class="btn-mini is-ghost" id="btn-bubble-auto">자동</button>
+            </div>
           </div>
-        </div>
+        </details>
       </section>
 
+      <!-- 우측(모바일에서는 무대 바로 아래): 사주 감정 리포트 -->
       <section class="pv-right">
-        <div class="panel">
-          <div class="panel-title">보기 모드 <span>혼자 / 둘이 투샷</span></div>
-          <div class="pv-seg" id="mode-seg" role="group" aria-label="보기 모드">
-            <button type="button" data-mode="single" class="is-active" aria-pressed="true">🙋 혼자 보기</button>
-            <button type="button" data-mode="duo" aria-pressed="false">👯 둘이 투샷</button>
-          </div>
-          <div id="duo-panel" hidden>
+        <div class="reading" id="reading">
+
+          <!-- 만세력 요약 칩 1줄 -->
+          <div class="saju-summary" id="saju-summary"></div>
+
+          <!-- 인기 사주 5탭 + 감정 카드 + 2×2 한눈에 -->
+          <section class="report-card" id="report-reading">
+            <div class="saju-tabs" id="saju-tabs" role="tablist" aria-label="인기 사주 감정">
+              <button type="button" class="saju-tab is-active" role="tab" data-tab="total" aria-selected="true">총운</button>
+              <button type="button" class="saju-tab" role="tab" data-tab="love" aria-selected="false">연애운</button>
+              <button type="button" class="saju-tab" role="tab" data-tab="money" aria-selected="false">금전운</button>
+              <button type="button" class="saju-tab" role="tab" data-tab="health" aria-selected="false">건강운</button>
+              <button type="button" class="saju-tab" role="tab" data-tab="work" aria-selected="false">직장운</button>
+            </div>
+            <div class="reading-card" id="reading-card" role="tabpanel" aria-live="polite"></div>
+
+            <div class="grid-head">
+              <span class="grid-title">4대 운세 한눈에 보기</span>
+              <span class="grid-sub">APPRAISAL SUMMARY</span>
+            </div>
+            <div class="saju-grid" id="saju-grid"></div>
+            <p class="reading-note">* 만세력·오행 기반 기본 풀이 (심층 AI 풀이는 추후 연결)</p>
+          </section>
+
+          <!-- 핵심 질의 · 4선 -->
+          <section class="report-card worry-card" id="worry-section">
+            <div class="sec-kicker">ORACLE · FOUR QUESTIONS</div>
+            <h2 class="sec-title">핵심 질의 · 4선</h2>
+            <p class="sec-desc">지금 가장 궁금한 한 가지를 골라 보세요.</p>
+            <div class="worry-grid" id="worry-grid"></div>
+            <div class="worry-answer" id="worry-answer" hidden></div>
+          </section>
+
+          <!-- 당신을 채우는 기운의 소품 (해당되는 것만 ≤3개) -->
+          <section class="report-card" id="lucky-section">
+            <div class="sec-kicker">LUCKY OBJECTS</div>
+            <h2 class="sec-title">당신을 채우는 기운의 소품</h2>
+            <p class="sec-desc">내 사주에 해당하는 소품만 골랐습니다. 누르면 캐릭터에 바로 착용·해제됩니다.</p>
+            <div class="lucky-row" id="lucky-row"></div>
+          </section>
+
+          <!-- 매일 열리는 봉인 함 (출석 도장) -->
+          <section class="giftbox" id="giftbox">
+            <div class="giftbox-head">
+              <div class="giftbox-title-wrap">
+                <span class="gift-title">매일 열리는 봉인 함</span>
+                <span class="gift-progress" id="gift-progress">출석 도장 0/3일차</span>
+              </div>
+              <button class="btn-seal" id="btn-checkin" type="button">오늘 출석</button>
+            </div>
+            <div class="gift-slots" id="gift-slots"></div>
+          </section>
+
+          <!-- 인연 케미 감정 진입 -->
+          <button class="chemi-entry" id="btn-chemi-open" type="button">
+            <span class="chemi-entry-title">인연 케미 감정</span>
+            <span class="chemi-entry-sub">친구·연인과 궁합 보기 →</span>
+          </button>
+          <section class="report-card chemi-panel" id="chemi-panel" hidden>
+            <div class="sec-kicker">CHEMI READING · TWO SHOTS</div>
+            <h2 class="sec-title">인연 케미 감정</h2>
+            <p class="sec-desc">상대의 띠와 기운을 고르면 두 사람의 궁합을 읽어 드립니다. 캐릭터 무대도 둘이 투샷으로 바뀝니다.</p>
             <div class="duo-grid">
               <div class="field-inline">
                 <label for="partner-zodiac">상대 띠</label>
@@ -167,11 +217,40 @@
                 <select id="partner-tint"></select>
               </div>
             </div>
+            <div class="chemi-result" id="chemi-result"></div>
+            <button class="btn btn-ghost chemi-close" id="btn-chemi-close" type="button">닫고 혼자 보기</button>
+          </section>
+        </div>
+      </section>
+    </div>
+
+    <!-- 접이식 서랍: 맞춤 꾸미기 · 둘이 케미 · 프리뷰 도구 -->
+    <details class="deco-drawer" id="deco-drawer">
+      <summary>맞춤 꾸미기 · 둘이 케미 · 프리뷰 도구</summary>
+      <div class="deco-body">
+        <div class="deco-sec">
+          <div class="panel-title">연주 천간 오행색 <span>60갑자 5색 · 생년 자동 매칭</span></div>
+          <div class="tint-row" id="tint-row"></div>
+        </div>
+        <div class="deco-sec">
+          <div class="panel-title">보기 모드 <span>혼자 보기 · 둘이 투샷</span></div>
+          <div class="pv-seg" id="mode-seg" role="group" aria-label="보기 모드">
+            <button type="button" data-mode="single" class="is-active" aria-pressed="true">혼자 보기</button>
+            <button type="button" data-mode="duo" aria-pressed="false">둘이 투샷</button>
+          </div>
+          <p class="deco-hint">상대 띠·성별·천간색은 메인 화면의 ‘인연 케미 감정’에서 고를 수 있습니다.</p>
+        </div>
+        <div class="deco-sec">
+          <div class="panel-title">오늘 운세 점수 <span>뱃지·스티커 체험</span></div>
+          <div class="score-row" id="score-row"></div>
+          <div class="score-slider">
+            <input type="range" id="score-range" min="0" max="100" value="75" step="1" aria-label="오늘 점수">
+            <span class="score-val" id="score-val">75점</span>
+            <span class="score-mood" id="score-mood">무난</span>
           </div>
         </div>
-
-        <div class="panel">
-          <div class="panel-title">직접 갈아입히기 <span>bg 10 · base 24 · outfit 15 · acc 20</span></div>
+        <div class="deco-sec">
+          <div class="panel-title">전체 갈아입히기 <span>bg 10 · base 24 · outfit 15 · acc 20</span></div>
           <div class="chip-label">배경 <span>10종</span></div>
           <div class="chip-wrap" id="pick-bg"></div>
           <div class="chip-label">기본 동물 <span>24종 (12간지 × 남/여)</span></div>
@@ -181,23 +260,28 @@
           <div class="chip-label">행운 소품 <span>20종</span></div>
           <div class="chip-wrap" id="pick-acc"></div>
           <div class="panel-btns">
-            <button class="btn btn-outline" id="btn-random" type="button">🎲 랜덤 착장</button>
-            <button class="btn btn-outline" id="btn-lock" type="button" aria-pressed="false">🔒 잠금 프리뷰</button>
+            <button class="btn btn-outline" id="btn-random" type="button">랜덤 착장</button>
+            <button class="btn btn-outline" id="btn-lock" type="button" aria-pressed="false">잠금 프리뷰</button>
           </div>
         </div>
-      </section>
-    </div>
+        <div class="deco-sec">
+          <div class="panel-title">봉인 함 테스트 <span>localStorage 데모</span></div>
+          <button class="btn btn-outline full" id="btn-next-day" type="button">다음 날 체험 +1</button>
+        </div>
+      </div>
+    </details>
 
+    <!-- 만세력 상세 감정서 -->
     <article class="receipt pv-result" id="receipt"></article>
 
     <div class="result-actions">
-      <button type="button" class="btn btn-primary btn-xl" id="btn-again-bottom">다른 생년월일로 다시 보기</button>
+      <button type="button" class="btn btn-primary btn-xl" id="btn-again-bottom">다른 생년월일로 다시 감정하기</button>
     </div>
   </main>
 
   <footer class="legal-footer">
     <p class="legal-notice">입력하신 생년월일시는 이 기기에서만 계산되며 서버로 전송·저장되지 않습니다. 전통 명리학 기반 참고·재미용 서비스입니다.</p>
-    <p class="legal-copy">사주콘 (SAJUCON) · LIVE PREVIEW · 69장 에셋·만세력 계산은 실제 서비스와 동일</p>
+    <p class="legal-copy">사주콘 (SAJUCON) · PRIVATE SAJU EDITION · 만세력 계산과 69장 에셋은 실제 서비스와 동일</p>
   </footer>
 </div>
 
@@ -211,6 +295,7 @@
 <script src="js/daily.js"></script>
 <script src="vendor/gifenc.js"></script>
 <script src="js/preview-util.js"></script>
+<script src="js/preview-reading.js"></script>
 <script src="js/preview-card.js"></script>
 <script src="js/preview.js"></script>
 </body>

@@ -2,38 +2,39 @@
    사주뭉 — 모바일 퍼스트 (390px 기준) · 프리미엄 한지 + 영수증
    ========================================================= */
 :root {
-  --paper: #f4ecd9;
-  --paper-2: #ece1ca;
-  --paper-3: #e4d7bc;
-  --card: #fffdf6;
-  --card-2: #faf4e4;
-  --ink: #241c13;
-  --ink-2: #5c4e3c;
-  --ink-3: #8c7c65;
-  --line: #dccfb4;
-  --line-2: #c8b794;
-  --seal: #b23a2a;
-  --seal-dark: #8f2c1f;
-  --gold: #9a7631;
-  --gold-2: #c39a4e;
-  --gold-soft: #f3e6c5;
+  /* PRIVATE SAJU EDITION — 절제된 한지 · 딥 에스프레소 · 샴페인 골드 · 뮤트 버건디 */
+  --paper: #F4EFE6;
+  --paper-2: #EDE6D9;
+  --paper-3: #E4DBC9;
+  --card: #FCFAF4;
+  --card-2: #F8F4EB;
+  --ink: #1F1A17;
+  --ink-2: #6E635B;
+  --ink-3: #958A7F;
+  --line: #E3D9C9;
+  --line-2: #CDBE9F;
+  --seal: #8B3A3A;
+  --seal-dark: #6E2C2C;
+  --gold: #8A6E3F;
+  --gold-2: #B8955A;
+  --gold-soft: #F1E7D2;
 
-  --mok: #2f7d4f;
-  --hwa: #c8452f;
-  --to: #a17621;
-  --geum: #68707d;
-  --su: #2c5d8a;
+  --mok: #4F6B57;
+  --hwa: #9C5546;
+  --to: #8F7445;
+  --geum: #6E6A64;
+  --su: #4C5F75;
 
-  --bg-mok: #e7f1ea;
-  --bg-hwa: #fbe9e4;
-  --bg-to: #f6ecd6;
-  --bg-geum: #eceef2;
-  --bg-su: #e5eef6;
+  --bg-mok: #ECF0EA;
+  --bg-hwa: #F5E9E4;
+  --bg-to: #F4EDDE;
+  --bg-geum: #EFEDE9;
+  --bg-su: #E8EDF3;
 
-  --radius: 20px;
-  --font-sans: 'Pretendard', 'Pretendard Variable', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Noto Sans CJK KR', 'Malgun Gothic', sans-serif;
-  --font-serif: 'Noto Serif KR', 'Noto Serif CJK KR', 'Nanum Myeongjo', 'AppleMyungjo', 'Batang', serif;
-  --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  --radius: 6px;
+  --font-sans: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Pretendard', 'Noto Sans KR', 'Noto Sans CJK KR', 'Malgun Gothic', sans-serif;
+  --font-serif: Georgia, 'Noto Serif KR', 'Noto Serif CJK KR', 'Nanum Myeongjo', 'AppleMyungjo', 'Batang', serif;
+  --font-mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
 }
 
 * { box-sizing: border-box; }
@@ -43,14 +44,15 @@ body {
   color: var(--ink);
   font-family: var(--font-sans);
   font-size: 15px;
-  line-height: 1.55;
+  line-height: 1.7;
   letter-spacing: -0.01em;
   background:
-    radial-gradient(120% 60% at 12% 0%, rgba(255, 252, 242, 0.9), transparent 55%),
-    radial-gradient(90% 50% at 100% 100%, rgba(178, 58, 42, 0.07), transparent 60%),
-    repeating-linear-gradient(0deg, rgba(120, 90, 40, 0.028) 0 1px, transparent 1px 3px),
+    radial-gradient(120% 60% at 12% 0%, rgba(255, 253, 248, 0.9), transparent 55%),
+    radial-gradient(90% 50% at 100% 100%, rgba(139, 58, 58, 0.045), transparent 60%),
+    repeating-linear-gradient(0deg, rgba(120, 90, 40, 0.018) 0 1px, transparent 1px 3px),
     var(--paper);
   min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
 }
 [hidden] { display: none !important; }
 button { font-family: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }

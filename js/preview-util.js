@@ -93,7 +93,69 @@
     return canvas.toDataURL('image/png');
   }
 
+  // ---------- 투명 1×1 PNG (소품 해제 상태용) ----------
+  var transparentCache = null;
+  function transparentPNG() {
+    if (transparentCache) return transparentCache;
+    var c = document.createElement('canvas');
+    c.width = 8; c.height = 8;
+    transparentCache = c.toDataURL('image/png');
+    return transparentCache;
+  }
+
+  // ---------- 레이어 PNG 알파 bbox 크롭 썸네일 (소품·의상 카드용) ----------
+  // 900×1200 전체 레이어에서 실제 그림(알파>20) 영역만 정사각형으로 잘라 dataURL 반환.
+  var thumbCache = {};
+  function cropThumb(url, size) {
+    size = size || 120;
+    var key = url + '|' + size;
+    if (thumbCache[key]) return thumbCache[key];
+    thumbCache[key] = new Promise(function (resolve) {
+      var im = new Image();
+      im.onload = function () {
+        try {
+          var W = im.naturalWidth || 900, H = im.naturalHeight || 1200;
+          var c = document.createElement('canvas');
+          c.width = W; c.height = H;
+          var ctx = c.getContext('2d', { willReadFrequently: true });
+          ctx.drawImage(im, 0, 0, W, H);
+          var d = ctx.getImageData(0, 0, W, H).data;
+          var minX = W, minY = H, maxX = 0, maxY = 0, found = false;
+          for (var y = 0; y < H; y += 2) {
+            for (var x = 0; x < W; x += 2) {
+              if (d[(y * W + x) * 4 + 3] > 20) {
+                found = true;
+                if (x < minX) minX = x;
+                if (x > maxX) maxX = x;
+                if (y < minY) minY = y;
+                if (y > maxY) maxY = y;
+              }
+            }
+          }
+          if (!found) { minX = 0; minY = 0; maxX = W - 1; maxY = H - 1; }
+          var bw = maxX - minX + 1, bh = maxY - minY + 1;
+          var side = Math.max(bw, bh);
+          var pad = Math.round(side * 0.16);
+          side += pad * 2;
+          var out = document.createElement('canvas');
+          out.width = size; out.height = size;
+          var octx = out.getContext('2d');
+          octx.imageSmoothingEnabled = true;
+          octx.imageSmoothingQuality = 'high';
+          var cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
+          octx.drawImage(im, cx - side / 2, cy - side / 2, side, side, 0, 0, size, size);
+          resolve(out.toDataURL('image/png'));
+        } catch (e) { resolve(url); }
+      };
+      im.onerror = function () { resolve(url); };
+      im.src = url;
+    });
+    return thumbCache[key];
+  }
+
   global.PreviewUtil = {
+    transparentPNG: transparentPNG,
+    cropThumb: cropThumb,
     ANIMAL_KO: ANIMAL_KO,
     KO_TO_ANIMAL: KO_TO_ANIMAL,
     ANIMAL_ORDER: ANIMAL_ORDER,

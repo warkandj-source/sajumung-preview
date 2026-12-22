@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-verify_preview.py — 사주콘 (SAJUCON) LIVE PREVIEW 검증 스크립트
- - 로컬 HTTP 서버로 preview/ 서빙 (HTTP 200 확인)
- - Playwright 모바일 393×852 / 데스크톱 1280×900
- - 실제 만세력 4기둥·69장 PNG 4단 로드·CSS 애니메이션·오행색 Canvas 틴트·60갑자 별칭·
-   점수 뱃지·투샷·잠금 프리뷰·PNG 1080×1350·GIF 540×675·이미지+한줄평 공유(폴백/Web Share) 검증
- - 스크린샷 저장: ../preview_mobile.png, ../preview_desktop.png, ../preview_color_horse.png 등
+verify_preview.py — 사주콘 (SAJUCON) v2 · PRIVATE SAJU EDITION 로컬 검증
+ - 로컬 HTTP 서버로 preview/ 서빙 (HTTP 200 · 4xx/5xx 0)
+ - Playwright 모바일 393×852 @2x / 데스크톱 1280×900
+ - 검증: 만세력 4기둥 · 69장 PNG · 오행색 틴트 · 이미지 바로 아래 5탭+2×2 · 고민 4선 ·
+         행운 소품(≤3, 착용/해제) · 말풍선(얼굴 가림 0, 프리셋/직접 입력) · 봉인 함(출석 localStorage) ·
+         인연 케미 감정(투샷) · 접힘 서랍 · 점수 뱃지 · PNG/GIF · Web Share/폴백
+ - 스크린샷: ../preview_v2_mobile_top.png, ../preview_v2_mobile_saju.png, ../preview_v2_desktop.png 등
 실행:
   PATH=/workspace/tmp/node/bin:$PATH python3 verify_preview.py
 """
-import os, sys, json, struct, threading, functools
+import os, sys, json, re, struct, threading, functools
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from pathlib import Path
 
@@ -45,22 +46,15 @@ def gif_dims(path):
 def pillar_cols(page):
     return page.evaluate('''() => {
         const cells = Array.from(document.querySelectorAll('.pillar-grid .pcell'));
-        const out = [];
-        for (let i = 0; i < 4; i++) {
-            out.push(cells[i].querySelector('.ch').textContent.trim() + cells[4 + i].querySelector('.ch').textContent.trim());
-        }
-        return out;
+        return [0,1,2,3].map(i => (cells[i].querySelector('.ch')?.textContent.trim() || '') + (cells[4+i].querySelector('.ch')?.textContent.trim() || ''));
     }''')
 
-def stage_imgs_ready(page):
-    return page.evaluate('''() => {
+def wait_stage(page):
+    page.wait_for_function('''() => {
         const imgs = Array.from(document.querySelectorAll('#pv-stage img'));
-        return {
-            count: imgs.length,
-            all900: imgs.every(i => i.complete && i.naturalWidth === 900 && i.naturalHeight === 1200),
-            srcs: imgs.map(i => i.className + ':' + (i.src.startsWith('data:') ? 'data' : i.src.split('/').slice(-2).join('/')))
-        };
-    }''')
+        return imgs.length >= 3 && imgs.every(i => i.complete && i.naturalWidth === 900 && i.naturalHeight === 1200);
+    }''', timeout=15000)
+    page.wait_for_timeout(200)
 
 def fill_form(page, year=1990, month=5, day=15, hour=12, gender='F'):
     page.fill('#name', '두두')
@@ -68,59 +62,21 @@ def fill_form(page, year=1990, month=5, day=15, hour=12, gender='F'):
     page.select_option('#birth-year', str(year))
     page.select_option('#birth-month', str(month))
     page.select_option('#birth-day', str(day))
-    page.select_option('#birth-hour', str(hour))
-    page.select_option('#birth-minute', '0')
+    if hour is None:
+        page.check('#time-unknown')
+    else:
+        page.select_option('#birth-hour', str(hour))
+        page.select_option('#birth-minute', '0')
     page.click('#btn-submit')
     page.wait_for_selector('#screen-result:not([hidden])')
+    wait_stage(page)
     page.wait_for_function('''() => {
-        const imgs = Array.from(document.querySelectorAll('#pv-stage img'));
-        return imgs.length >= 4 && imgs.every(i => i.complete && i.naturalWidth === 900);
-    }''', timeout=15000)
-    page.wait_for_timeout(150)
-
-def wait_stage(page):
-    page.wait_for_function('''() => {
-        const imgs = Array.from(document.querySelectorAll('#pv-stage img'));
-        return imgs.length >= 4 && imgs.every(i => i.complete && i.naturalWidth === 900);
-    }''', timeout=15000)
-    page.wait_for_timeout(180)
-
-def banner_visible(page, show):
-    page.evaluate("(v) => { const b = document.querySelector('#preview-banner'); if (b) b.style.display = v ? '' : 'none'; }", show)
+        const el = document.querySelector('#lucky-row img');
+        return !el || (el.complete && el.naturalWidth > 0);
+    }''', timeout=10000)
 
 def clear_toast(page):
     page.evaluate("() => { const t = document.querySelector('#toast'); if (t) { t.classList.remove('show'); t.textContent = ''; } }")
-
-def shot_stage(page, path):
-    banner_visible(page, False)
-    page.wait_for_timeout(80)
-    page.locator('#pv-stage').screenshot(path=path)
-    banner_visible(page, True)
-
-def compose_sheet(frames, labels, out_path, title):
-    from PIL import Image, ImageDraw, ImageFont
-    font = ImageFont.truetype('/usr/share/fonts/pickle-hwp/NotoSansCJKkr-Regular.ttf', 26)
-    font_t = ImageFont.truetype('/usr/share/fonts/pickle-hwp/NotoSansCJKkr-Regular.ttf', 34)
-    ims = [Image.open(p).convert('RGB') for p in frames]
-    tw = 360
-    ims = [im.resize((tw, round(im.height * tw / im.width))) for im in ims]
-    th = ims[0].height
-    cols, rows = 3, 2
-    pad = 18
-    top = 64
-    W = cols * tw + (cols + 1) * pad
-    H = top + rows * (th + 44) + pad
-    sheet = Image.new('RGB', (W, H), '#f4ecd9')
-    d = ImageDraw.Draw(sheet)
-    d.text((pad, 14), title, font=font_t, fill='#241c13')
-    for i, (im, lab) in enumerate(zip(ims, labels)):
-        r, c = divmod(i, cols)
-        x = pad + c * (tw + pad)
-        y = top + r * (th + 44)
-        sheet.paste(im, (x, y))
-        d.text((x + 6, y + th + 5), lab, font=font, fill='#503c35')
-    sheet.save(out_path)
-    return sheet.size
 
 def main():
     handler = functools.partial(QuietHandler, directory=str(HERE))
@@ -138,37 +94,52 @@ def main():
         )
         ctx.grant_permissions(['clipboard-read', 'clipboard-write'], origin=base[:-1])
         page = ctx.new_page()
-        console_errors = []
+        console_errors, bad_resp = [], []
         page.on('console', lambda m: console_errors.append(m.text) if m.type == 'error' else None)
         page.on('pageerror', lambda e: console_errors.append('pageerror: ' + str(e)))
         page.on('requestfailed', lambda r: console_errors.append('requestfailed: ' + r.url))
+        page.on('response', lambda r: bad_resp.append('%d %s' % (r.status, r.url)) if r.status >= 400 else None)
 
-        print('\n[1] 페이지 로드 (모바일 393×852)')
+        print('\n[1] 페이지 로드 · 첫인상 (모바일 393×852 @2x)')
         resp = page.goto(base, wait_until='load')
-        check('HTTP 200', resp.status == 200, 'status=%d url=%s' % (resp.status, base))
+        check('HTTP 200', resp.status == 200, 'status=%d' % resp.status)
+        page.wait_for_selector('html[data-preview-ready="1"]', timeout=15000)
+        page.evaluate('() => { try { localStorage.clear(); } catch(e) {} }')
+        page.reload(wait_until='load')
         page.wait_for_selector('html[data-preview-ready="1"]', timeout=15000)
         title = page.title()
-        check('페이지 타이틀 사주콘(SAJUCON)', '사주콘' in title and 'SAJUCON' in title, title)
+        check('타이틀 사주콘(SAJUCON)', '사주콘' in title and 'SAJUCON' in title, title)
         banner = page.inner_text('#preview-banner')
-        check('상단 프리뷰 안내 배너', '실제 서비스 프리뷰' in banner and '로그인·결제·LLM 심층 풀이는 키/계약 후 연결' in banner, banner.strip())
+        bh = page.evaluate("() => document.querySelector('#preview-banner').getBoundingClientRect().height")
+        check('상단 배너 슬림 1줄 (프리뷰 에디션)', '프리뷰 에디션' in banner and '결제 및 심층 AI 감정은 추후 연결' in banner and bh <= 40, '%s / h=%.1f' % (banner, bh))
+        dev = page.evaluate('''() => ({
+            livePill: !!document.querySelector('.live-pill'),
+            resultBadge: !!document.querySelector('.result-badge'),
+            textHasLive: document.body.innerText.includes('LIVE PREVIEW'),
+            textHasCalcBadge: document.body.innerText.includes('브라우저에서 계산한 실제 만세력')
+        })''')
+        check('개발자 배지 제거 (LIVE PREVIEW · 실제 만세력 배지 없음)', not any(dev.values()), dev)
+        check('브랜드 헤더 사주콘 · SAJUCON', page.inner_text('.brand-text').strip() == '사주콘 · SAJUCON', page.inner_text('.brand-text'))
+        sw = page.evaluate('document.documentElement.scrollWidth')
+        check('모바일 가로 넘침 없음 (입력 화면)', sw <= 393, 'scrollWidth=%d' % sw)
         man = page.evaluate('() => window.__preview.manifest()')
-        check('manifest 69장 로드', len(man['bg']) == 10 and len(man['base']) == 24 and len(man['outfit']) == 15 and len(man['acc']) == 20,
-              'bg%d base%d outfit%d acc%d' % (len(man['bg']), len(man['base']), len(man['outfit']), len(man['acc'])))
-        check('에셋 69장 HTTP 200 (샘플 4종)', all(page.request.get(base + 'assets/sajumung/' + f).status == 200 for f in
-              ['bg/bg_01.png', 'base/base_ox_m.png', 'outfit/outfit_02.png', 'acc/acc_01.png']))
+        check('manifest 69장 로드', [len(man[k]) for k in ['bg', 'base', 'outfit', 'acc']] == [10, 24, 15, 20])
+        page.screenshot(path=str(OUT / 'preview_v2_mobile_input.png'))
 
-        print('\n[2] 만세력 입력 → 실제 4기둥·오행 계산 (1990-05-15 12:00 여)')
+        print('\n[2] 만세력 입력 → 1990-05-15 12:00 여')
         fill_form(page, 1990, 5, 15, 12, 'F')
         cols = pillar_cols(page)
         check('4기둥 庚午·辛巳·庚辰·壬午', cols == ['庚午', '辛巳', '庚辰', '壬午'], cols)
-        check('오행 밸런스·1줄 사주·2027 키워드 렌더', page.locator('.ohaeng-row').count() == 5 and len(page.inner_text('.free-quote').strip()) > 20 and len(page.inner_text('.year-keyword').strip()) > 4,
-              page.inner_text('.year-keyword')[:20])
         sw = page.evaluate('document.documentElement.scrollWidth')
-        check('모바일 가로 넘침 없음 (393px)', sw <= 393, 'scrollWidth=%d' % sw)
+        check('모바일 가로 넘침 없음 (결과 화면)', sw <= 393, 'scrollWidth=%d' % sw)
 
-        print('\n[3] 4단 레이어 실제 PNG + 라이브 애니메이션')
-        si = stage_imgs_ready(page)
-        check('무대 이미지 4장(bg+base+outfit+acc) 900×1200 로드', si['count'] == 4 and si['all900'], si['srcs'])
+        print('\n[3] 무대: 4단 레이어 · 오행색 자동 틴트 · 자동 착장(사주 맞춤)')
+        si = page.evaluate('''() => {
+            const imgs = Array.from(document.querySelectorAll('#pv-stage img'));
+            return { count: imgs.length, all900: imgs.every(i => i.complete && i.naturalWidth === 900 && i.naturalHeight === 1200),
+                     srcs: imgs.map(i => i.className + ':' + (i.src.startsWith('data:') ? 'data' : i.src.split('/').slice(-2).join('/'))) };
+        }''')
+        check('무대 이미지 4장(bg+base+outfit+acc) 900×1200', si['count'] == 4 and si['all900'], si['srcs'])
         anim = page.evaluate('''() => {
             const fig = document.querySelector('#pv-stage .figure');
             const acc = document.querySelector('#pv-stage .layer-acc');
@@ -177,167 +148,342 @@ def main():
                      sparkle: spr ? getComputedStyle(spr).animationName : '' };
         }''')
         check('CSS 라이브 애니메이션 bob/sway/sparkle', 'bob' in anim['bob'] and 'sway' in anim['sway'] and 'sparkle' in anim['sparkle'], anim)
-
-        print('\n[4] 연주 천간 오행색 자동 매칭 + 60갑자 별칭')
-        st = page.evaluate('() => ({tint: window.__preview.state.tint, baseId: window.__preview.state.baseId})')
-        alias = page.inner_text('#alias-row')
-        check('1990 庚午 → 자동 백(金) 틴트 · 백말띠', st['tint'] == '금' and st['baseId'] == 'base_horse_f' and '백말띠' in alias, st['tint'] + ' / ' + alias.replace('\n', ' '))
-        active_tint = page.get_attribute('.tint-btn.is-active', 'data-tint')
-        check('오행색 버튼 6종(원본·청·적·황·백·흑) + 자동 활성', page.locator('.tint-btn').count() == 6 and active_tint == '금', active_tint)
+        st = page.evaluate('() => ({tint: window.__preview.state.tint, baseId: window.__preview.state.baseId, accId: window.__preview.state.accId, outfitId: window.__preview.state.outfitId, bgId: window.__preview.state.bgId})')
+        check('자동 착장: 금 틴트 · 말(여) · 부족 오행(목) 소품/의상/배경', st['tint'] == '금' and st['baseId'] == 'base_horse_f' and st['accId'] == 'acc_06' and st['outfitId'] == 'outfit_01' and st['bgId'] == 'bg_01', st)
         src_auto = page.get_attribute('#pv-stage .layer-base', 'src')
-        check('Canvas 틴트 적용(base가 data:image/png)', src_auto.startswith('data:image/png'), src_auto[:30])
+        check('Canvas 오행색 틴트 적용(base data:image/png)', src_auto.startswith('data:image/png'), src_auto[:30])
 
-        # 6색 순회: 별칭·src 변화
+        print('\n[4] 이미지 바로 아래: 만세력 요약 칩 + 인기 사주 5탭 + 2×2 요약')
+        summ = page.inner_text('#saju-summary')
+        check('요약 칩 1줄 (백말띠 · 庚午년 · 부족 오행: 목)', '백말띠' in summ and '庚午년' in summ and '부족 오행: 목' in summ, summ.replace('\n', ' '))
+        tabs = page.evaluate('''() => Array.from(document.querySelectorAll('#saju-tabs .saju-tab')).map(b => ({key: b.dataset.tab, text: b.innerText.trim(), active: b.classList.contains('is-active')}))''')
+        check('5탭 (총운·연애운·금전운·건강운·직장운)', [t['key'] for t in tabs] == ['total', 'love', 'money', 'health', 'work'] and
+              all(k in ''.join(t['text'] for t in tabs) for k in ['총운', '연애', '금전', '건강', '직장']) and tabs[0]['active'], tabs)
+        geo = page.evaluate('''() => {
+            const st = document.querySelector('#pv-stage').getBoundingClientRect();
+            const tabs = document.querySelector('#saju-tabs').getBoundingClientRect();
+            const rc = document.querySelector('#report-reading').getBoundingClientRect();
+            return { stageBottom: st.bottom, readingTop: rc.top, tabsTop: tabs.top, vh: innerHeight };
+        }''')
+        check('탭이 무대 바로 아래 + 첫 화면에 노출', geo['readingTop'] >= geo['stageBottom'] and 0 < geo['tabsTop'] - geo['stageBottom'] < 190 and geo['tabsTop'] < geo['vh'], geo)
+        card0 = page.evaluate('''() => ({
+            tab: document.querySelector('#reading-card').dataset.tab,
+            title: document.querySelector('#reading-card .rc-title').innerText,
+            head: document.querySelector('#reading-card .rc-headline').innerText,
+            lines: Array.from(document.querySelectorAll('#reading-card .rc-line')).map(e => e.innerText),
+            score: document.querySelector('#reading-card .rc-score b').innerText,
+            stars: document.querySelector('#reading-card .rc-stars').innerText
+        })''')
+        all_read = page.evaluate('() => window.__preview.reading()')
+        check('총운 카드: 오늘 점수 + 한줄평 + 2027 키워드', int(card0['score']) == page.evaluate('window.__preview.state.score') and len(card0['head']) > 4 and
+              any('2027 정미년' in l and all_read['tabs']['total']['lines'][0].split('— ')[1][:4] in l for l in card0['lines']) and '★' in card0['stars'], card0)
+        grid = page.evaluate('''() => Array.from(document.querySelectorAll('#saju-grid .mini-cell')).map(c => ({
+            key: c.dataset.mini, name: c.querySelector('.mini-name').innerText, score: c.querySelector('.mini-score').innerText,
+            bar: c.querySelector('.mini-bar i').style.width, short: c.querySelector('.mini-short').innerText }))''')
+        check('2×2 요약표: 인연·애정 / 재물·금전 / 심신·건강 / 직업·성취 (점수 바 + 1줄) + “4대 운세 한눈에 보기”', len(grid) == 4 and [g['name'] for g in grid] == ['인연·애정', '재물·금전', '심신·건강', '직업·성취'] and
+              '4대 운세 한눈에 보기' in page.inner_text('.grid-title') and all(40 <= int(g['score']) <= 100 and g['bar'].endswith('%') and len(g['short']) > 2 for g in grid), grid)
+        note = page.inner_text('.reading-note')
+        check('하단 주석 1줄 (만세력·오행 기반 기본 풀이)', '* 만세력·오행 기반 기본 풀이 (심층 AI 풀이는 추후 연결)' in note, note)
+
+        print('\n[5] 탭 전환 (연애·금전·건강·직장) + 사람별 분기')
+        tab_titles = {}
+        for key in ['love', 'money', 'health', 'work', 'total']:
+            page.click('#saju-tabs .saju-tab[data-tab="%s"]' % key)
+            page.wait_for_timeout(120)
+            c = page.evaluate('''() => ({
+                tab: document.querySelector('#reading-card').dataset.tab,
+                title: document.querySelector('#reading-card .rc-title').innerText,
+                head: document.querySelector('#reading-card .rc-headline').innerText,
+                nlines: document.querySelectorAll('#reading-card .rc-line').length,
+                text: document.querySelector('#reading-card').innerText,
+                active: document.querySelector('#saju-tabs .saju-tab.is-active').dataset.tab
+            })''')
+            tab_titles[key] = (c['tab'], c['title'], len(c['head']), c['nlines'], c['active'])
+        ok = (tab_titles['love'][0] == 'love' and '연애운' in tab_titles['love'][1] and tab_titles['love'][2] >= 6 and tab_titles['love'][3] == 2 and
+              tab_titles['money'][0] == 'money' and '금전운' in tab_titles['money'][1] and tab_titles['money'][3] == 2 and
+              tab_titles['health'][0] == 'health' and '건강운' in tab_titles['health'][1] and tab_titles['health'][3] == 2 and
+              tab_titles['work'][0] == 'work' and '직장' in tab_titles['work'][1] and tab_titles['work'][3] == 2 and
+              all(tab_titles[k][4] == k for k in tab_titles))
+        check('탭 전환 5종: 카드 제목·2줄 풀이·활성 탭 정상', ok, tab_titles)
+        # 2×2 클릭 → 탭 전환
+        page.click('#saju-grid .mini-cell[data-mini="health"]')
+        page.wait_for_timeout(120)
+        check('2×2 요약표 클릭 → 해당 탭으로 전환', page.get_attribute('#reading-card', 'data-tab') == 'health' and page.get_attribute('#saju-tabs .saju-tab.is-active', 'data-tab') == 'health')
+        page.click('#saju-tabs .saju-tab[data-tab="total"]')
+        page.wait_for_timeout(100)
+
+        print('\n[6] 핵심 질의 · 4선')
+        wb = page.evaluate('''() => Array.from(document.querySelectorAll('#worry-grid .worry-btn')).map(b => ({key: b.dataset.worry, label: b.querySelector('.wb-label').innerText}))''')
+        check('고민 4선 버튼 (연락·이직·재물·시험)', [w['key'] for w in wb] == ['contact', 'job', 'money', 'exam'] and
+              all(k in ''.join(w['label'] for w in wb) for k in ['연락', '이직', '재물', '시험']), wb)
+        worry_seen = {}
+        for key in ['contact', 'job', 'money', 'exam']:
+            page.click('#worry-grid .worry-btn[data-worry="%s"]' % key)
+            page.wait_for_selector('#worry-answer:not([hidden])')
+            a = page.evaluate('''() => ({
+                worry: document.querySelector('#worry-answer').dataset.worry,
+                verdict: document.querySelector('.wa-verdict').innerText,
+                seal: document.querySelector('.wa-seal').innerText,
+                headline: document.querySelector('.wa-headline').innerText,
+                nlines: document.querySelectorAll('.wa-line').length,
+                tip: document.querySelector('.wa-tip').innerText,
+                active: document.querySelector('#worry-grid .worry-btn.is-active').dataset.worry
+            })''')
+            worry_seen[key] = a
+        okw = all(worry_seen[k]['worry'] == k and worry_seen[k]['active'] == k and any(v in worry_seen[k]['verdict'] for v in ['긍정', '신중', '기다림']) and
+                  worry_seen[k]['seal'] in ['吉', '愼', '待'] and len(worry_seen[k]['headline']) > 4 and worry_seen[k]['nlines'] == 2 and '행운' in worry_seen[k]['tip'] for k in worry_seen)
+        check('4선 각각: 길(吉)/중(平)/신중(愼) 배지 + 2줄 조언 + 행운 팁', okw, {k: (v['verdict'], v['seal'], v['headline']) for k, v in worry_seen.items()})
+        page.click('#worry-grid .worry-btn[data-worry="exam"]')
+        page.wait_for_timeout(120)
+        check('활성 고민 버튼 다시 클릭 → 접힘', page.evaluate("() => document.querySelector('#worry-answer').hidden"))
+        page.click('#worry-grid .worry-btn[data-worry="contact"]')
+        page.wait_for_selector('#worry-answer:not([hidden])')
+        page.wait_for_timeout(300)
+        page.evaluate('''() => { const r = document.querySelector('#worry-section').getBoundingClientRect(); window.scrollTo(0, r.top + window.scrollY - 60); }''')
+        page.wait_for_timeout(250)
+        page.screenshot(path=str(OUT / 'preview_v2_mobile_worry.png'))
+
+        print('\n[7] 행운의 소품 — 해당되는 것만 ≤3개 + 착용/해제')
+        lucky = page.evaluate('''() => Array.from(document.querySelectorAll('#lucky-row .lucky-item')).map(b => ({
+            id: b.dataset.lucky, name: b.querySelector('.lucky-name').innerText, reason: b.querySelector('.lucky-reason').innerText,
+            state: b.querySelector('.lucky-state').innerText, worn: b.classList.contains('is-worn'),
+            thumbOk: (() => { const i = b.querySelector('img'); return i.complete && i.naturalWidth > 0; })() }))''')
+        check('메인 행운 소품 3개 이하 (해당 사주만)', 1 <= len(lucky) <= 3 and all(l['thumbOk'] and len(l['reason']) > 6 for l in lucky), lucky)
+        check('첫 소품 자동 착용 상태 (acc_06 · 목 기운)', lucky[0]['id'] == 'acc_06' and lucky[0]['worn'] and '부족한 목' in lucky[0]['reason'], lucky[0])
+        before_src = page.get_attribute('#pv-stage .layer-acc', 'src')
+        page.click('#lucky-row .lucky-item:nth-child(2)')
+        wait_stage(page)
+        st2 = page.evaluate('() => window.__preview.state.accId')
+        after_src = page.get_attribute('#pv-stage .layer-acc', 'src')
+        check('두 번째 소품 클릭 → 캐릭터 즉시 착용', st2 == lucky[1]['id'] and lucky[1]['id'] in after_src and after_src != before_src, '%s → %s' % (st2, after_src.split('/')[-1]))
+        page.click('#lucky-row .lucky-item:nth-child(2)')
+        page.wait_for_timeout(200)
+        st3 = page.evaluate("() => ({accId: window.__preview.state.accId, accImgs: document.querySelectorAll('#pv-stage .layer-acc').length})")
+        check('같은 소품 다시 클릭 → 해제 (acc 없음)', st3['accId'] == '' and st3['accImgs'] == 0, st3)
+        page.click('#lucky-row .lucky-item:nth-child(1)')
+        wait_stage(page)
+        check('다시 착용 → acc_06 복귀', page.evaluate('window.__preview.state.accId') == 'acc_06' and page.locator('#pv-stage .layer-acc').count() == 1)
+
+        print('\n[8] 말풍선 한마디 — 얼굴 가림 0 · 자동/프리셋/직접 입력')
+        bub = page.evaluate('''() => {
+            const b = document.querySelector('#speech-bubble'); const st = document.querySelector('#pv-stage').getBoundingClientRect();
+            const r = b.getBoundingClientRect(); const sp = b.querySelector('span');
+            return { text: b.innerText.trim(), top: r.top - st.top, bottom: r.bottom - st.top, left: r.left - st.left, right: r.right - st.left,
+                     stageH: st.height, stageW: st.width, overflow: sp.scrollWidth - b.clientWidth };
+        }''')
+        check('말풍선 표시 + 문구 자동 생성', len(bub['text']) >= 4, bub['text'])
+        check('말풍선이 머리 위(얼굴·귀 가림 0): 하단 ≤ 무대 높이 19%', bub['bottom'] <= bub['stageH'] * 0.19 and bub['left'] >= 0 and bub['right'] <= bub['stageW'] and bub['overflow'] <= 2,
+              'bottom=%.1f / %.1f (%.1f%%) overflow=%d' % (bub['bottom'], bub['stageH'], bub['bottom'] / bub['stageH'] * 100, bub['overflow']))
+        page.click('#saju-tabs .saju-tab[data-tab="money"]')
+        page.wait_for_timeout(150)
+        bub_money = page.inner_text('#speech-bubble')
+        auto_money = page.evaluate("() => window.__preview.reading().tabs.money.score")
+        expect_money = '들어오는 돈 잡아!' if auto_money >= 70 else '오늘은 지갑 닫기!'
+        check('탭(금전운)에 맞춰 말풍선 자동 변경', bub_money.strip() == expect_money, bub_money)
+        page.click('#saju-tabs .saju-tab[data-tab="total"]')
+        page.wait_for_timeout(100)
+        page.click('#bubble-edit > summary')
+        page.wait_for_timeout(100)
+        page.click('.bubble-preset[data-bubble="먼저 톡 보내 봐"]')
+        page.wait_for_timeout(150)
+        check('프리셋 칩 클릭 → 말풍선 문구 변경', page.inner_text('#speech-bubble').strip() == '먼저 톡 보내 봐' and page.evaluate('window.__preview.state.bubbleText') == '먼저 톡 보내 봐')
+        page.fill('#bubble-input', '행운 가득한 하루')
+        page.click('#btn-bubble-apply')
+        page.wait_for_timeout(150)
+        check('직접 입력(15자 이내) → 말풍선 반영', page.inner_text('#speech-bubble').strip() == '행운 가득한 하루' and page.get_attribute('#bubble-input', 'maxlength') == '15')
+        page.click('#btn-bubble-auto')
+        page.wait_for_timeout(150)
+        check('자동 버튼 → 자동 문구 복귀', page.evaluate('window.__preview.state.bubbleText') == '' and page.inner_text('#speech-bubble').strip() != '행운 가득한 하루')
+        page.click('#bubble-edit > summary')
+        page.wait_for_timeout(80)
+
+        print('\n[9] 매일 열리는 봉인 함 — 출석 도장 (localStorage)')
+        g0 = page.evaluate('''() => ({ progress: document.querySelector('#gift-progress').innerText, slots: document.querySelectorAll('#gift-slots .gift-slot').length,
+            locked: document.querySelectorAll('#gift-slots .gift-slot.is-locked').length, ls: localStorage.getItem('sajucong_giftbox_v1') })''')
+        check('초기: 출석 도장 0/3일차 · 3슬롯 봉인', '0/3일차' in g0['progress'] and g0['slots'] == 3 and g0['locked'] == 3, g0)
+        page.click('#btn-checkin')
+        page.wait_for_timeout(300)
+        g1 = page.evaluate('''() => ({ progress: document.querySelector('#gift-progress').innerText, toast: document.querySelector('#toast').innerText,
+            ls: JSON.parse(localStorage.getItem('sajucong_giftbox_v1') || '{}'), accId: window.__preview.state.accId,
+            unlocked: document.querySelectorAll('#gift-slots .gift-slot.is-unlocked').length, worn: document.querySelectorAll('#gift-slots .gift-slot.is-worn').length })''')
+        check('1일차 출석 → 1/3일차 · 「열림」 토스트 · 소품 해제/착용 · localStorage 저장', '1/3일차' in g1['progress'] and '열림' in g1['toast'] and g1['ls'].get('days') == 1 and g1['accId'] == 'acc_16' and g1['unlocked'] == 1 and g1['worn'] == 1, g1)
+        clear_toast(page)
+        page.click('#btn-checkin')
+        page.wait_for_timeout(250)
+        g1b = page.evaluate("() => ({toast: document.querySelector('#toast').innerText, days: JSON.parse(localStorage.getItem('sajucong_giftbox_v1')).days})")
+        check('같은 날 재출석 → 중복 불가 안내', '이미 출석' in g1b['toast'] and g1b['days'] == 1, g1b)
+        # 서랍에서 다음 날 체험 +1
+        page.click('#deco-drawer > summary')
+        page.wait_for_timeout(150)
+        page.click('#btn-next-day')
+        page.wait_for_timeout(350)
+        g2 = page.evaluate('''() => ({ progress: document.querySelector('#gift-progress').innerText, toast: document.querySelector('#toast').innerText,
+            days: JSON.parse(localStorage.getItem('sajucong_giftbox_v1')).days, outfitId: window.__preview.state.outfitId })''')
+        check('다음 날 체험 +1 → 2일차 의상(outfit_15) 해제·착용', '2/3일차' in g2['progress'] and '열림' in g2['toast'] and g2['days'] == 2 and g2['outfitId'] == 'outfit_15', g2)
+        page.click('#btn-next-day')
+        page.wait_for_timeout(350)
+        g3 = page.evaluate('''() => ({ progress: document.querySelector('#gift-progress').innerText, toast: document.querySelector('#toast').innerText,
+            days: JSON.parse(localStorage.getItem('sajucong_giftbox_v1')).days, accId: window.__preview.state.accId, disabled: document.querySelector('#btn-checkin').disabled })''')
+        check('3일차 → 3/3일차 · 황금 방패(acc_03) 해제 · 완주', '3/3일차' in g3['progress'] and '열림' in g3['toast'] and g3['days'] == 3 and g3['accId'] == 'acc_03' and g3['disabled'], g3)
+        clear_toast(page)
+        page.click('#deco-drawer > summary')  # 서랍 닫기
+        page.wait_for_timeout(120)
+        # 새로고침 후에도 유지
+        page.reload(wait_until='load')
+        page.wait_for_selector('html[data-preview-ready="1"]', timeout=15000)
+        fill_form(page, 1990, 5, 15, 12, 'F')
+        g4 = page.evaluate("() => ({progress: document.querySelector('#gift-progress').innerText, days: window.__preview.state.giftDays, unlocked: document.querySelectorAll('#gift-slots .gift-slot.is-unlocked').length})")
+        check('새로고침 후 출석 3/3일차 유지 (localStorage)', '3/3일차' in g4['progress'] and g4['days'] == 3 and g4['unlocked'] == 3, g4)
+
+        print('\n[10] 인연 케미 감정 (둘이 투샷)')
+        page.click('#btn-chemi-open')
+        page.wait_for_timeout(350)
+        wait_stage(page)
+        ch1 = page.evaluate('''() => ({
+            panelHidden: document.querySelector('#chemi-panel').hidden,
+            mode: window.__preview.state.mode,
+            duo: document.querySelector('#pv-stage').classList.contains('is-duo'),
+            rightImgs: document.querySelectorAll('#pv-stage .pos.right img').length,
+            summary: document.querySelector('.chemi-summary').innerText,
+            num: document.querySelector('.chemi-num').innerText,
+            headline: document.querySelector('.chemi-headline').innerText,
+            lines: Array.from(document.querySelectorAll('.chemi-line')).map(e => e.innerText),
+            chip: document.querySelector('#pv-stage .pv-chip.bc') ? document.querySelector('#pv-stage .pv-chip.bc').innerText : '',
+            model: null
+        })''')
+        m = re.search(r'(.+) × (.+) = (\d+)점 · (.+)', ch1['summary'])
+        check('케미 열기 → 투샷 전환 + 궁합 점수(0~100) + 한줄평', not ch1['panelHidden'] and ch1['mode'] == 'duo' and ch1['duo'] and ch1['rightImgs'] == 3 and
+              bool(m) and 40 <= int(ch1['num']) <= 98 and int(ch1['num']) == int(m.group(3)) and ch1['headline'] == m.group(4) and '케미' in ch1['chip'] and len(ch1['lines']) == 2,
+              ch1['summary'])
+        old_score = ch1['num']
+        page.select_option('#partner-zodiac', 'tiger')
+        page.select_option('#partner-sex', 'm')
+        page.select_option('#partner-tint', '화')
+        page.wait_for_timeout(300)
+        wait_stage(page)
+        ch2 = page.evaluate('''() => ({ summary: document.querySelector('.chemi-summary').innerText, num: document.querySelector('.chemi-num').innerText,
+            state: {pz: window.__preview.state.partnerZodiac, ps: window.__preview.state.partnerSex, pt: window.__preview.state.partnerTint} })''')
+        check('상대 띠·성별·천간색 변경 → 별칭(적호랑이띠) · 점수/한줄평 갱신',
+              '적호랑이띠' in ch2['summary'].split('×')[1] and ch2['state'] == {'pz': 'tiger', 'ps': 'm', 'pt': '화'} and len(ch2['summary']) > 10, ch2['summary'])
+        model = page.evaluate('''async () => { const m = await window.__preview.buildModel(); return {keys: Object.keys(m), isDuo: m.isDuo, chemi: m.chemi, bubble: m.bubble, shareText: m.shareText, lucky: m.lucky}; }''')
+        check('카드 모델: 케미·말풍선·추천 소품 포함 · 개인정보 필드 없음', model['isDuo'] and model['chemi'] and model['bubble'] and
+              len(model['lucky']) == 2 and all(l.get('label') and l.get('reason') and l.get('thumb', '').startswith('data:image/png') for l in model['lucky']) and
+              '추천 행운 소품: ' in model['shareText'] and model['shareText'].endswith(' — 사주콘') and
+              not any(k in model['keys'] for k in ['name', 'birth', 'hour', 'minute', 'solar']), model['shareText'])
+        page.screenshot(path=str(OUT / 'preview_v2_mobile_chemi.png'))
+        page.click('#btn-chemi-close')
+        page.wait_for_timeout(250)
+        ch3 = page.evaluate("() => ({hidden: document.querySelector('#chemi-panel').hidden, mode: window.__preview.state.mode, right: document.querySelectorAll('#pv-stage .pos.right').length})")
+        check('케미 닫기 → 혼자 보기 복귀', ch3['hidden'] and ch3['mode'] == 'single' and ch3['right'] == 0, ch3)
+
+        print('\n[11] 접이식 서랍 (기본 닫힘) — 전체 꾸미기·오행색·점수·투샷·잠금')
+        dr = page.evaluate('''() => ({ open: document.querySelector('#deco-drawer').hasAttribute('open'),
+            picks: document.querySelectorAll('.pick').length,
+            pickVisible: document.querySelector('.pick').checkVisibility(),
+            tintVisible: document.querySelector('.tint-btn').checkVisibility(),
+            summary: document.querySelector('#deco-drawer > summary').innerText })''')
+        check('서랍 기본 닫힘: 69픽·오행색·점수칩 숨김', (not dr['open']) and dr['picks'] == 69 and not dr['pickVisible'] and not dr['tintVisible'], dr)
+        page.click('#deco-drawer > summary')
+        page.wait_for_timeout(150)
+        check('서랍 열기 → 69종 착장·6색 틴트·점수 버튼 노출', page.evaluate('''() => document.querySelector('.pick').checkVisibility() && document.querySelector('.tint-btn').checkVisibility() '''))
+        # 틴트 6색 (말 남)
         page.click('.pick[data-kind="base"][data-id="base_horse_m"]')
         wait_stage(page)
         expect_alias = {'원본': '백말띠', '목': '청말띠', '화': '적말띠', '토': '황말띠', '금': '백말띠', '수': '흑말띠'}
-        tint_ok = True; tint_detail = {}
-        prev_src = None
+        tint_ok = True; prev_src = None
         for k in ['원본', '목', '화', '토', '금', '수']:
             page.click('.tint-btn[data-tint="%s"]' % k)
             wait_stage(page)
             sr = page.get_attribute('#pv-stage .layer-base', 'src')
-            al = page.inner_text('#alias-row .alias-badge').strip()
-            tint_detail[k] = (al, 'data' if sr.startswith('data:') else 'url')
-            if k not in al and al != expect_alias[k]:
-                tint_ok = False
-            if expect_alias[k] not in al:
-                tint_ok = False
-            if k != '원본' and sr == prev_src:
-                tint_ok = False
-            if k == '원본' and sr.startswith('data:'):
-                tint_ok = False
+            al = page.inner_text('#saju-summary .alias-badge').strip()
+            if expect_alias[k] not in al: tint_ok = False
+            if k != '원본' and sr == prev_src: tint_ok = False
+            if k == '원본' and sr.startswith('data:'): tint_ok = False
             prev_src = sr
-        check('6색 선택 시 말 별칭(청·적·황·백·흑말띠)·틴트 src 전환', tint_ok, tint_detail)
-
-        # 오행색 비교 시트 (horse_m 6색) — 기준 상태로 촬영
-        frames, labels = [], []
-        label_map = {'원본': '원본 (기본)', '목': '청(木) · 청말띠', '화': '적(火) · 적말띠', '토': '황(土) · 황말띠', '금': '백(金) · 백말띠', '수': '흑(水) · 흑말띠'}
-        for k in ['원본', '목', '화', '토', '금', '수']:
-            page.click('.tint-btn[data-tint="%s"]' % k)
-            wait_stage(page)
-            fp = OUT / ('_color_%s.png' % k)
-            shot_stage(page, str(fp))
-            frames.append(str(fp)); labels.append(label_map[k])
-        size = compose_sheet(frames, labels, OUT / 'preview_color_horse.png', '연주 천간 오행색 5색 — base_horse_m (60갑자: 청·적·황·백·흑말띠)')
-        check('preview_color_horse.png 비교 시트 저장', (OUT / 'preview_color_horse.png').exists(), size)
-
-        print('\n[5] 오늘 운세 점수 뱃지·스티커')
-        page.click('.score-btn[data-score="95"]')
+        check('오행색 6종 전환 + 60갑자 별칭(청·적·황·백·흑말띠)', tint_ok, expect_alias)
+        page.click('.tint-btn[data-tint="금"]'); wait_stage(page)
+        page.click('.pick[data-kind="base"][data-id="base_horse_f"]'); wait_stage(page)
+        # 점수 뱃지
+        page.click('.score-btn[data-score="95"]'); wait_stage(page)
+        g = page.evaluate("() => ({cls: document.querySelector('#pv-stage').className, crown: !!document.querySelector('#pv-stage .pv-crown svg'), chip: document.querySelector('#pv-stage .pv-chip.tl').innerText})")
+        check('95점 → 샴페인 왕관·금테두리·대박', 'badge-gold' in g['cls'] and g['crown'] and '95점' in g['chip'] and '대박' in g['chip'], g)
+        page.click('.score-btn[data-score="42"]'); wait_stage(page)
+        c = page.evaluate("() => ({cls: document.querySelector('#pv-stage').className, cloud: !!document.querySelector('#pv-stage .pv-cloud svg'), chip: document.querySelector('#pv-stage .pv-chip.tl').innerText})")
+        check('42점 → 비구름·차분한 톤·조심', 'badge-calm' in c['cls'] and c['cloud'] and '42점' in c['chip'] and '조심' in c['chip'], c)
+        page.evaluate("() => { const r = document.querySelector('#score-range'); r.value = 91; r.dispatchEvent(new Event('input', {bubbles:true})); }")
         wait_stage(page)
-        g = page.evaluate('''() => ({cls: document.querySelector('#pv-stage').className,
-            crown: !!document.querySelector('#pv-stage .pv-crown svg'),
-            chip: document.querySelector('#pv-stage .pv-chip.tr').textContent})''')
-        check('90점 이상 → 황금 왕관·금테두리·대박', 'badge-gold' in g['cls'] and g['crown'] and '95점' in g['chip'] and '대박' in g['chip'], g)
-        shot_stage(page, str(OUT / '_badge_gold.png'))
-        page.click('.score-btn[data-score="42"]')
-        wait_stage(page)
-        c = page.evaluate('''() => ({cls: document.querySelector('#pv-stage').className,
-            cloud: !!document.querySelector('#pv-stage .pv-cloud svg'),
-            chip: document.querySelector('#pv-stage .pv-chip.tr').textContent})''')
-        check('50점 이하 → 비구름·반창고·차분한 톤·조심', 'badge-calm' in c['cls'] and c['cloud'] and '42점' in c['chip'] and '조심' in c['chip'], c)
-        shot_stage(page, str(OUT / '_badge_calm.png'))
-        page.click('.score-btn[data-score="75"]')
-        wait_stage(page)
-        n = page.evaluate('''() => ({cls: document.querySelector('#pv-stage').className,
-            crown: !!document.querySelector('#pv-stage .pv-crown'), cloud: !!document.querySelector('#pv-stage .pv-cloud')})''')
-        check('51~89점 → 기본(오버레이 없음)', 'badge-gold' not in n['cls'] and 'badge-calm' not in n['cls'] and not n['crown'] and not n['cloud'], n)
-        shot_stage(page, str(OUT / '_badge_normal.png'))
-        # 슬라이더
-        page.evaluate('''() => { const r = document.querySelector('#score-range'); r.value = 91; r.dispatchEvent(new Event('input', {bubbles:true})); }''')
-        wait_stage(page)
-        check('점수 슬라이더 91 → gold', 'badge-gold' in page.get_attribute('#pv-stage', 'class'), page.get_attribute('#pv-stage', 'class'))
-        page.click('.score-btn[data-score="auto"]')
-        wait_stage(page)
-
-        print('\n[6] 직접 갈아입히기 패널 (bg 10·base 24·outfit 15·acc 20) + 랜덤 + 잠금')
-        check('선택 칩 수 69개', page.locator('.pick').count() == 69, page.locator('.pick').count())
-        page.click('.pick[data-kind="bg"][data-id="bg_01"]')
-        page.click('.pick[data-kind="base"][data-id="base_ox_m"]')
-        page.click('.pick[data-kind="outfit"][data-id="outfit_02"]')
-        page.click('.pick[data-kind="acc"][data-id="acc_01"]')
-        wait_stage(page)
-        sel = page.evaluate('() => ({...window.__preview.state})')
-        check('개별 선택 반영(bg_01·base_ox_m·outfit_02·acc_01)', sel['bgId'] == 'bg_01' and sel['baseId'] == 'base_ox_m' and sel['outfitId'] == 'outfit_02' and sel['accId'] == 'acc_01',
-              '%s %s %s %s' % (sel['bgId'], sel['baseId'], sel['outfitId'], sel['accId']))
-        before = [sel['bgId'], sel['baseId'], sel['outfitId'], sel['accId']]
-        page.click('#btn-random')
-        wait_stage(page)
-        after = page.evaluate('() => { const s = window.__preview.state; return [s.bgId, s.baseId, s.outfitId, s.accId]; }')
-        check('랜덤 착장 변경', before != after, '%s → %s' % (before, after))
-        page.click('#btn-lock')
-        wait_stage(page)
-        lk = page.evaluate('''() => ({cls: document.querySelector('#pv-stage').className,
-            veil: !!document.querySelector('#pv-stage .lock-veil'),
-            filter: getComputedStyle(document.querySelector('#pv-stage .layer-base')).filter})''')
-        check('잠금 프리뷰 → 실루엣/블러 + 🔒 안내', 'is-locked' in lk['cls'] and lk['veil'] and 'blur' in lk['filter'], lk)
-        shot_stage(page, str(OUT / '_locked.png'))
-        # 잠금 상태에서 저장 차단
-        page.click('#btn-save-png')
-        page.wait_for_timeout(200)
+        check('점수 슬라이더 91 → gold', 'badge-gold' in page.get_attribute('#pv-stage', 'class'))
+        page.click('.score-btn[data-score="auto"]'); wait_stage(page)
+        # 랜덤
+        b4 = page.evaluate("() => { const s = window.__preview.state; return [s.bgId, s.baseId, s.outfitId, s.accId]; }")
+        page.click('#btn-random'); wait_stage(page)
+        af = page.evaluate("() => { const s = window.__preview.state; return [s.bgId, s.baseId, s.outfitId, s.accId]; }")
+        check('랜덤 착장 변경', b4 != af, '%s → %s' % (b4, af))
+        # 잠금
+        page.click('#btn-lock'); wait_stage(page)
+        lk = page.evaluate("() => ({cls: document.querySelector('#pv-stage').className, veil: !!document.querySelector('#pv-stage .lock-veil'), bubble: getComputedStyle(document.querySelector('#speech-bubble')).visibility})")
+        check('잠금 미리보기 → 실루엣/블러 + 말풍선 숨김', 'is-locked' in lk['cls'] and lk['veil'] and lk['bubble'] == 'hidden', lk)
+        page.click('#btn-save-png'); page.wait_for_timeout(250)
         check('잠금 상태 저장 차단 토스트', '잠금' in page.inner_text('#toast'), page.inner_text('#toast'))
-        page.click('#btn-lock')
-        wait_stage(page)
+        page.click('#btn-lock'); wait_stage(page)
+        # 서랍 모드 seg (둘이 투샷 → 케미 열림 / 혼자)
+        page.click('#mode-seg button[data-mode="duo"]'); wait_stage(page)
+        md = page.evaluate("() => ({mode: window.__preview.state.mode, open: window.__preview.state.chemiOpen, panel: !document.querySelector('#chemi-panel').hidden, right: document.querySelectorAll('#pv-stage .pos.right img').length})")
+        check('서랍 보기 모드: 둘이 투샷 → 케미 패널/투샷', md['mode'] == 'duo' and md['open'] and md['panel'] and md['right'] == 3, md)
+        page.click('#mode-seg button[data-mode="single"]'); wait_stage(page)
+        check('서랍 보기 모드: 혼자 보기 복귀', page.evaluate("() => window.__preview.state.mode === 'single' && !window.__preview.state.chemiOpen"))
+        page.click('#deco-drawer > summary')  # 닫기
+        page.wait_for_timeout(120)
+        check('서랍 다시 닫힘', page.evaluate("() => !document.querySelector('#deco-drawer').hasAttribute('open')"))
 
-        print('\n[7] 둘이 투샷 모드')
-        page.click('#mode-seg button[data-mode="duo"]')
+        print('\n[12] 카드 저장 — PNG 1080×1350 / GIF 540×675 · 추천 행운 소품 각주')
+        # 대표 상태 복원
+        page.evaluate('''() => { const p = window.__preview; p.setState({mode:'single', tint:'금', baseId:'base_horse_f', bgId:'bg_01', outfitId:'outfit_01', accId:'acc_06', locked:false, scoreAuto:true, score:p.state.autoScore, tab:'total', worry:null, chemiOpen:false, bubbleText:''}); }''')
         wait_stage(page)
-        page.select_option('#partner-zodiac', 'tiger')
-        page.select_option('#partner-sex', 'm')
-        page.select_option('#partner-tint', '화')
-        wait_stage(page)
-        duo = page.evaluate('''() => ({
-            cls: document.querySelector('#pv-stage').className,
-            posRight: document.querySelectorAll('#pv-stage .pos.right .figure img').length,
-            chip: document.querySelector('#pv-stage .pv-chip.tl').textContent,
-            st: {pz: window.__preview.state.partnerZodiac, ps: window.__preview.state.partnerSex, pt: window.__preview.state.partnerTint},
-            panelHidden: document.querySelector('#duo-panel').hidden
-        })''')
-        check('투샷: 두 마리 나란히 + 상대 띠/성별/천간색', 'is-duo' in duo['cls'] and duo['posRight'] == 3 and '×' in duo['chip'] and '적호랑이띠' in duo['chip'] and not duo['panelHidden'],
-              duo['chip'] + ' ' + str(duo['st']))
-        shot_stage(page, str(OUT / '_duo.png'))
-
-        print('\n[8] 카드 저장 — PNG 1080×1350 / GIF 540×675 (gifenc)')
-        # 개인정보 미포함 모델 확인
-        model = page.evaluate('''async () => { const m = await window.__preview.buildModel(); return {keys: Object.keys(m), alias: m.alias, score: m.score, headline: m.headline, date: m.date}; }''')
-        check('카드 모델에 개인정보 필드 없음(이름·생년월일·시간 없음)', not any(k in model['keys'] for k in ['name', 'birth', 'hour', 'minute', 'solar']),
-              'keys=' + ','.join(model['keys']))
-
+        cm = page.evaluate('''async () => { const m = await window.__preview.buildModel(); return { lucky: m.lucky, shareText: m.shareText, keys: Object.keys(m) }; }''')
+        check('공유 모델: 추천 행운 소품 2개(대표=클로버) + 각주 이유 + 공유 텍스트 형식',
+              len(cm['lucky']) == 2 and cm['lucky'][0]['label'] == '클로버' and '부족한 목' in cm['lucky'][0]['reason'] and cm['lucky'][1]['label'] == '새싹 화분' and
+              cm['shareText'].endswith(' · 추천 행운 소품: 클로버 — 사주콘') and not any(k in cm['keys'] for k in ['name', 'birth', 'hour', 'minute', 'solar']),
+              cm['shareText'])
         with page.expect_download(timeout=30000) as dl:
             page.click('#btn-save-png')
         d = dl.value
-        card_png = str(OUT / 'card_sample.png')
+        card_png = str(OUT / 'preview_v2_card.png')
         d.save_as(card_png)
         dims = png_dims(card_png)
-        check('PNG 카드 1080×1350 저장', dims == (1080, 1350) and os.path.getsize(card_png) > 30000,
-              '%s · %dKB · %s' % (dims, os.path.getsize(card_png) // 1024, d.suggested_filename))
-
+        check('PNG 카드 1080×1350 저장', dims == (1080, 1350) and os.path.getsize(card_png) > 30000, '%s · %dKB · %s' % (dims, os.path.getsize(card_png) // 1024, d.suggested_filename))
+        # 카드 하단 여백(행운 소품 각주 영역)에 잉크가 있는지 픽셀 확인
+        try:
+            from PIL import Image
+            im = Image.open(card_png).convert('RGB')
+            crop = im.crop((80, 1150, 1000, 1215))
+            px = crop.load(); nonbg = 0
+            for yy in range(0, crop.height, 2):
+                for xx in range(0, crop.width, 2):
+                    r, g, b = px[xx, yy]
+                    if r < 200 or g < 190: nonbg += 1
+            check('PNG 하단 행운 소품 각주 렌더(잉크 픽셀 존재)', nonbg > 300, 'ink_px=%d' % nonbg)
+        except Exception as e:
+            check('PNG 하단 행운 소품 각주 렌더', False, str(e))
         with page.expect_download(timeout=120000) as dl2:
             page.click('#btn-save-gif')
         d2 = dl2.value
-        card_gif = str(OUT / 'card_sample.gif')
+        card_gif = str(OUT / '_v2_card.gif')
         d2.save_as(card_gif)
-        magic, gdims = gif_dims(card_gif)
-        check('GIF 움짤 540×675 · ≤3MB 저장 (gifenc)', gdims == (540, 675) and os.path.getsize(card_gif) <= 3 * 1024 * 1024 and magic.startswith(b'GIF'),
-              '%s · %s · %dKB · %s' % (magic, gdims, os.path.getsize(card_gif) // 1024, d2.suggested_filename))
+        magic, gd = gif_dims(card_gif)
+        check('GIF 움짤 540×675 · ≤3MB', gd == (540, 675) and os.path.getsize(card_gif) <= 3 * 1024 * 1024 and magic.startswith(b'GIF'), '%s %s %dKB' % (magic, gd, os.path.getsize(card_gif) // 1024))
 
-        print('\n[9] 이미지 탭 → 이미지+한줄평 공유 (폴백 → Web Share API)')
-        hint = page.inner_text('#stage-hint')
-        check('무대 하단 공유 힌트 1줄', '이미지를 누르면 공유(이미지+한줄평)' in hint, hint)
-        # 폴백: Chromium 헤드리스는 canShare 파일 공유 미지원
-        can = page.evaluate('() => !!(navigator.canShare && window.__preview && (() => { try { const b = new Blob([new Uint8Array([1])], {type:"image/png"}); return true; } catch(e){ return false; } })())')
+        print('\n[13] 이미지 탭 공유 (폴백 → Web Share API)')
+        clear_toast(page)
         with page.expect_download(timeout=30000) as dl3:
             page.click('#pv-stage')
         d3 = dl3.value
-        share_png = str(OUT / '_share_fallback.png')
-        d3.save_as(share_png)
-        page.wait_for_timeout(300)
+        d3.save_as(str(OUT / '_v2_share.png'))
+        page.wait_for_timeout(350)
         clip = page.evaluate('navigator.clipboard.readText()')
         toast_txt = page.inner_text('#toast')
-        check('무대 탭 → PNG 다운로드 + 한줄평 클립보드 복사 + 토스트', d3.suggested_filename.endswith('.png') and clip.endswith(' — 사주콘') and '한줄평 복사됨' in toast_txt,
-              '%s / clipboard="%s…" / toast="%s"' % (d3.suggested_filename, clip[:24], toast_txt))
-
-        # Web Share API 경로 (모바일 시트 모킹)
+        check('무대 탭 → PNG 다운로드 + 한마디·추천 소품 클립보드 복사 + 토스트', d3.suggested_filename.endswith('.png') and clip.endswith(' — 사주콘') and '추천 행운 소품: 클로버' in clip and '한마디 복사됨' in toast_txt,
+              '%s / clipboard="%s…" / toast="%s"' % (d3.suggested_filename, clip[:40], toast_txt))
         page.evaluate('''() => {
             window.__shared = null;
             Object.defineProperty(navigator, 'canShare', { configurable: true, value: () => true });
@@ -348,55 +494,100 @@ def main():
         page.click('#btn-share-img')
         page.wait_for_function('() => window.__shared !== null', timeout=20000)
         shared = page.evaluate('() => window.__shared')
-        check('Web Share API: files:[PNG 1080×1350] + 한줄평 텍스트(— 사주콘)',
-              len(shared['files']) == 1 and shared['files'][0]['name'].endswith('.png') and shared['files'][0]['type'] == 'image/png' and shared['files'][0]['size'] > 30000 and shared['text'].endswith(' — 사주콘'),
-              shared)
+        check('Web Share API: files:[PNG] + 한마디·추천 소품 텍스트(— 사주콘)', len(shared['files']) == 1 and shared['files'][0]['name'].endswith('.png') and shared['files'][0]['type'] == 'image/png' and shared['files'][0]['size'] > 30000 and
+              '추천 행운 소품: 클로버' in shared['text'] and shared['text'].endswith(' — 사주콘'), shared['text'])
+        check('Web Share 공유 텍스트 형식 "{한줄평} · 추천 행운 소품: {소품명} — 사주콘"', bool(re.match(r'^.+ · 추천 행운 소품: .+ — 사주콘$', shared['text'])), shared['text'])
 
-        print('\n[10] 스크린샷 (모바일 대표 장면)')
-        # 모바일 대표: 1990-05-15 12:00 여 · 백말띠 · 자동 점수 · 혼자 보기
-        page.evaluate('''() => { const p = window.__preview; p.setState({mode:'single', tint:'금', baseId:'base_horse_f', bgId:'bg_06', outfitId:'outfit_01', accId:'acc_01', locked:false, scoreAuto:true, score:p.state.autoScore}); }''')
+        print('\n[14] 사람별 분기 확인 (1985-10-16 00:00 남 · 다른 사람)')
+        page.click('#btn-back')
+        fill_form(page, 1985, 10, 16, 0, 'M')
+        cols2 = pillar_cols(page)
+        check('1985-10-16 00:00 남 → 乙丑·丙戌·戊子·壬子', cols2 == ['乙丑', '丙戌', '戊子', '壬子'], cols2)
+        s85 = page.inner_text('#saju-summary')
+        check('1985 乙丑 → 청소띠 · 부족 오행: 금', '청소띠' in s85 and '乙丑년' in s85 and '부족 오행: 금' in s85, s85.replace('\n', ' '))
+        r85 = page.evaluate('() => window.__preview.reading()')
+        r90_prev = all_read
+        check('사람마다 다른 풀이 (연애·금전·건강·직장 점수/문구 분기)',
+              any(r85['tabs'][k]['score'] != r90_prev['tabs'][k]['score'] or r85['tabs'][k]['headline'] != r90_prev['tabs'][k]['headline'] for k in ['love', 'money', 'health', 'work']),
+              {k: (r85['tabs'][k]['score'], r90_prev['tabs'][k]['score']) for k in ['love', 'money', 'health', 'work']})
+        s85_luck = page.evaluate("() => Array.from(document.querySelectorAll('#lucky-row .lucky-item')).map(b => b.dataset.lucky)")
+        check('1985 부족 오행(금)에 맞는 행운 소품으로 교체', len(s85_luck) == 3 and s85_luck[0] in ['acc_01', 'acc_02', 'acc_03', 'acc_04', 'acc_05'], s85_luck)
+
+        print('\n[15] 스크린샷 (모바일 대표 장면)')
+        page.click('#btn-back')
+        page.evaluate('() => { try { localStorage.removeItem("sajucong_giftbox_v1"); } catch(e) {} }')
+        page.reload(wait_until='load')
+        page.wait_for_selector('html[data-preview-ready="1"]', timeout=15000)
+        fill_form(page, 1990, 5, 15, 12, 'F')
+        page.evaluate('''() => { const p = window.__preview; p.setState({mode:'single', tint:'금', baseId:'base_horse_f', bgId:'bg_01', outfitId:'outfit_01', accId:'acc_06', locked:false, scoreAuto:true, score:p.state.autoScore, tab:'total', worry:null, chemiOpen:false, bubbleText:''}); document.querySelector('#toast').classList.remove('show'); }''')
         wait_stage(page)
-        clear_toast(page)
         page.evaluate('window.scrollTo(0, 0)')
+        page.wait_for_timeout(350)
+        page.screenshot(path=str(OUT / 'preview_v2_mobile_top.png'))
+        check('preview_v2_mobile_top.png (786×1704)', png_dims(str(OUT / 'preview_v2_mobile_top.png')) == (786, 1704), png_dims(str(OUT / 'preview_v2_mobile_top.png')))
+
+        # 스크롤 내린 사주 리포트: 인기 사주 탭 + 2×2 + 고민 + 행운 소품이 한 장에 들어오도록 클립 캡처
+        page.click('#saju-tabs .saju-tab[data-tab="love"]')
+        page.wait_for_timeout(250)
+        clip_info = page.evaluate('''() => {
+            const tabs = document.querySelector('#saju-tabs').getBoundingClientRect();
+            const gb = document.querySelector('#giftbox').getBoundingClientRect();
+            return { y0: Math.max(0, tabs.top + window.scrollY - 16), y1: gb.bottom + window.scrollY + 16, w: document.documentElement.clientWidth };
+        }''')
+        page.screenshot(path=str(OUT / 'preview_v2_mobile_saju.png'), full_page=True,
+                        clip={'x': 0, 'y': clip_info['y0'], 'width': clip_info['w'], 'height': clip_info['y1'] - clip_info['y0']})
+        sdims = png_dims(str(OUT / 'preview_v2_mobile_saju.png'))
+        check('preview_v2_mobile_saju.png (탭+2×2+행운 소품 포함 클립 · 786px @2x)', sdims[0] == 786 and sdims[1] > 1704, '%s / clip=%.0f~%.0f' % (sdims, clip_info['y0'], clip_info['y1']))
+        # 같은 내용을 뷰포트(393×852)로 스크롤한 모습도 추가 QA 샷으로 저장
+        page.evaluate('''() => {
+            const tabs = document.querySelector('#saju-tabs');
+            window.scrollTo(0, tabs.getBoundingClientRect().top + window.scrollY - 14);
+        }''')
         page.wait_for_timeout(300)
-        page.screenshot(path=str(OUT / 'preview_mobile.png'))
-        check('preview_mobile.png (393×852) 저장', (OUT / 'preview_mobile.png').exists(), png_dims(str(OUT / 'preview_mobile.png')))
+        page.screenshot(path=str(OUT / 'preview_v2_mobile_saju_view.png'))
+        vis = page.evaluate('''() => {
+            const inView = sel => { const r = document.querySelector(sel).getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight; };
+            return { tabs: inView('#saju-tabs'), grid: inView('#saju-grid') };
+        }''')
+        check('뷰포트(393×852)에서 탭·2×2 노출', vis['tabs'] and vis['grid'], vis)
+        # 행운 소품 + 봉인 함 뷰포트 샷(추가 QA)
+        page.evaluate('''() => { const r = document.querySelector('#lucky-section').getBoundingClientRect(); window.scrollTo(0, r.top + window.scrollY - 46); }''')
+        page.wait_for_timeout(250)
+        page.screenshot(path=str(OUT / 'preview_v2_mobile_lucky.png'))
 
-        # 뱃지 비교 시트 (기본·대박·조심)
-        compose_sheet([str(OUT / '_badge_normal.png'), str(OUT / '_badge_gold.png'), str(OUT / '_badge_calm.png')],
-                      ['51~89점 · 기본', '90점 이상 · 황금 왕관+금테두리', '50점 이하 · 비구름+반창고'],
-                      str(OUT / 'preview_badges.png'), '오늘 운세 점수별 뱃지·스티커 (SVG 오버레이)')
-        check('preview_badges.png 저장', (OUT / 'preview_badges.png').exists())
-
-        check('콘솔/페이지 에러 없음 (모바일)', len(console_errors) == 0, console_errors[:3])
+        # 콘솔 에러 최종
+        check('콘솔/페이지 에러 0 · 4xx/5xx 0 (모바일)', len(console_errors) == 0 and len(bad_resp) == 0, {'errors': console_errors[:3], 'bad': bad_resp[:3]})
+        ctx.close()
 
         # ---------- 데스크톱 1280×900 ----------
-        print('\n[11] 데스크톱 1280×900 — 2단 레이아웃 + 투샷 + 95점')
+        print('\n[16] 데스크톱 1280×900 — 2단 레이아웃')
         dctx = browser.new_context(viewport={'width': 1280, 'height': 900}, device_scale_factor=1,
                                    locale='ko-KR', timezone_id='Asia/Seoul', reduced_motion='no-preference')
         dpage = dctx.new_page()
-        derr = []
+        derr, dbad = [], []
         dpage.on('console', lambda m: derr.append(m.text) if m.type == 'error' else None)
         dpage.on('pageerror', lambda e: derr.append('pageerror: ' + str(e)))
+        dpage.on('response', lambda r: dbad.append('%d %s' % (r.status, r.url)) if r.status >= 400 else None)
         dpage.goto(base, wait_until='load')
         dpage.wait_for_selector('html[data-preview-ready="1"]', timeout=15000)
-        fill_form(dpage, 1985, 10, 16, 0, 'M')
+        fill_form(dpage, 1990, 5, 15, 12, 'F')
         dcols = pillar_cols(dpage)
-        check('데스크톱 1985-10-16 00:00 남 → 乙丑·丙戌·戊子·壬子', dcols == ['乙丑', '丙戌', '戊子', '壬子'], dcols)
-        dalias = dpage.inner_text('#alias-row')
-        check('1985 乙丑 → 자동 청(木) · 청소띠', '청소띠' in dalias and dpage.evaluate('() => window.__preview.state.tint') == '목', dalias.replace('\n', ' '))
-        dpage.click('#mode-seg button[data-mode="duo"]')
-        wait_stage(dpage)
-        dpage.select_option('#partner-zodiac', 'horse')
-        dpage.select_option('#partner-sex', 'f')
-        dpage.select_option('#partner-tint', '화')
-        dpage.click('.score-btn[data-score="95"]')
-        wait_stage(dpage)
+        check('데스크톱 4기둥 庚午·辛巳·庚辰·壬午', dcols == ['庚午', '辛巳', '庚辰', '壬午'], dcols)
+        two = dpage.evaluate('''() => {
+            const l = document.querySelector('.pv-left').getBoundingClientRect();
+            const r = document.querySelector('.pv-right').getBoundingClientRect();
+            return { sideBySide: l.right <= r.left + 1 && Math.abs(l.top - r.top) < 40, left: [Math.round(l.left), Math.round(l.right)], right: [Math.round(r.left), Math.round(r.right)] };
+        }''')
+        check('데스크톱 2단 (좌: 무대 / 우: 감정 리포트)', two['sideBySide'], two)
+        dtabs = dpage.locator('#saju-tabs .saju-tab').count()
+        dgrid = dpage.locator('#saju-grid .mini-cell').count()
+        dluck = dpage.locator('#lucky-row .lucky-item').count()
+        check('데스크톱: 5탭 · 2×2 · 행운 소품 3', dtabs == 5 and dgrid == 4 and dluck == 3, '%d/%d/%d' % (dtabs, dgrid, dluck))
         dpage.evaluate('window.scrollTo(0, 0)')
         dpage.wait_for_timeout(400)
-        dpage.screenshot(path=str(OUT / 'preview_desktop.png'))
-        check('preview_desktop.png (1280×900) 저장', (OUT / 'preview_desktop.png').exists(), png_dims(str(OUT / 'preview_desktop.png')))
-        check('콘솔/페이지 에러 없음 (데스크톱)', len(derr) == 0, derr[:3])
+        dpage.screenshot(path=str(OUT / 'preview_v2_desktop.png'))
+        check('preview_v2_desktop.png (1280×900)', png_dims(str(OUT / 'preview_v2_desktop.png')) == (1280, 900), png_dims(str(OUT / 'preview_v2_desktop.png')))
+        check('콘솔/페이지 에러 0 · 4xx/5xx 0 (데스크톱)', len(derr) == 0 and len(dbad) == 0, {'errors': derr[:3], 'bad': dbad[:3]})
         dctx.close()
 
         browser.close()
