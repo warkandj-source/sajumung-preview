@@ -1,0 +1,487 @@
+{
+  "version": "1",
+  "canvas": {
+    "width": 900,
+    "height": 1200
+  },
+  "bg": [
+    {
+      "id": "bg_01",
+      "file": "bg/bg_01.png",
+      "label": "봄 숲 언덕",
+      "ohaeng": "木",
+      "mood": "木 — 성장"
+    },
+    {
+      "id": "bg_02",
+      "file": "bg/bg_02.png",
+      "label": "여름 해변",
+      "ohaeng": "火",
+      "mood": "火 — 열정"
+    },
+    {
+      "id": "bg_03",
+      "file": "bg/bg_03.png",
+      "label": "황금 들판",
+      "ohaeng": "土",
+      "mood": "土 — 안정"
+    },
+    {
+      "id": "bg_04",
+      "file": "bg/bg_04.png",
+      "label": "가을 은빛 하늘",
+      "ohaeng": "金",
+      "mood": "金 — 결실"
+    },
+    {
+      "id": "bg_05",
+      "file": "bg/bg_05.png",
+      "label": "겨울 눈밭",
+      "ohaeng": "水",
+      "mood": "水 — 지혜"
+    },
+    {
+      "id": "bg_06",
+      "file": "bg/bg_06.png",
+      "label": "벚꽃 산책길",
+      "ohaeng": null,
+      "mood": "봄 설렘"
+    },
+    {
+      "id": "bg_07",
+      "file": "bg/bg_07.png",
+      "label": "별밤 언덕",
+      "ohaeng": null,
+      "mood": "밤/휴식"
+    },
+    {
+      "id": "bg_08",
+      "file": "bg/bg_08.png",
+      "label": "창가 카페",
+      "ohaeng": null,
+      "mood": "일상/휴식"
+    },
+    {
+      "id": "bg_09",
+      "file": "bg/bg_09.png",
+      "label": "비 오는 창",
+      "ohaeng": null,
+      "mood": "감성/집중"
+    },
+    {
+      "id": "bg_10",
+      "file": "bg/bg_10.png",
+      "label": "새해 해돋이",
+      "ohaeng": null,
+      "mood": "신년"
+    }
+  ],
+  "base": [
+    {
+      "id": "base_rat_m",
+      "file": "base/base_rat_m.png",
+      "label": "쥐 (남)",
+      "zodiac": "rat",
+      "sex": "m",
+      "blinkFile": "base/base_rat_m_blink.png"
+    },
+    {
+      "id": "base_rat_f",
+      "file": "base/base_rat_f.png",
+      "label": "쥐 (여)",
+      "zodiac": "rat",
+      "sex": "f",
+      "blinkFile": "base/base_rat_f_blink.png"
+    },
+    {
+      "id": "base_ox_m",
+      "file": "base/base_ox_m.png",
+      "label": "소 (남)",
+      "zodiac": "ox",
+      "sex": "m",
+      "blinkFile": "base/base_ox_m_blink.png"
+    },
+    {
+      "id": "base_ox_f",
+      "file": "base/base_ox_f.png",
+      "label": "소 (여)",
+      "zodiac": "ox",
+      "sex": "f",
+      "blinkFile": "base/base_ox_f_blink.png"
+    },
+    {
+      "id": "base_tiger_m",
+      "file": "base/base_tiger_m.png",
+      "label": "호랑이 (남)",
+      "zodiac": "tiger",
+      "sex": "m",
+      "blinkFile": "base/base_tiger_m_blink.png"
+    },
+    {
+      "id": "base_tiger_f",
+      "file": "base/base_tiger_f.png",
+      "label": "호랑이 (여)",
+      "zodiac": "tiger",
+      "sex": "f",
+      "blinkFile": "base/base_tiger_f_blink.png"
+    },
+    {
+      "id": "base_rabbit_m",
+      "file": "base/base_rabbit_m.png",
+      "label": "토끼 (남)",
+      "zodiac": "rabbit",
+      "sex": "m",
+      "blinkFile": "base/base_rabbit_m_blink.png"
+    },
+    {
+      "id": "base_rabbit_f",
+      "file": "base/base_rabbit_f.png",
+      "label": "토끼 (여)",
+      "zodiac": "rabbit",
+      "sex": "f",
+      "blinkFile": "base/base_rabbit_f_blink.png"
+    },
+    {
+      "id": "base_dragon_m",
+      "file": "base/base_dragon_m.png",
+      "label": "용 (남)",
+      "zodiac": "dragon",
+      "sex": "m",
+      "blinkFile": "base/base_dragon_m_blink.png"
+    },
+    {
+      "id": "base_dragon_f",
+      "file": "base/base_dragon_f.png",
+      "label": "용 (여)",
+      "zodiac": "dragon",
+      "sex": "f",
+      "blinkFile": "base/base_dragon_f_blink.png"
+    },
+    {
+      "id": "base_snake_m",
+      "file": "base/base_snake_m.png",
+      "label": "뱀 (남)",
+      "zodiac": "snake",
+      "sex": "m",
+      "blinkFile": "base/base_snake_m_blink.png"
+    },
+    {
+      "id": "base_snake_f",
+      "file": "base/base_snake_f.png",
+      "label": "뱀 (여)",
+      "zodiac": "snake",
+      "sex": "f",
+      "blinkFile": "base/base_snake_f_blink.png"
+    },
+    {
+      "id": "base_horse_m",
+      "file": "base/base_horse_m.png",
+      "label": "말 (남)",
+      "zodiac": "horse",
+      "sex": "m",
+      "blinkFile": "base/base_horse_m_blink.png"
+    },
+    {
+      "id": "base_horse_f",
+      "file": "base/base_horse_f.png",
+      "label": "말 (여)",
+      "zodiac": "horse",
+      "sex": "f",
+      "blinkFile": "base/base_horse_f_blink.png"
+    },
+    {
+      "id": "base_sheep_m",
+      "file": "base/base_sheep_m.png",
+      "label": "양 (남)",
+      "zodiac": "sheep",
+      "sex": "m",
+      "blinkFile": "base/base_sheep_m_blink.png"
+    },
+    {
+      "id": "base_sheep_f",
+      "file": "base/base_sheep_f.png",
+      "label": "양 (여)",
+      "zodiac": "sheep",
+      "sex": "f",
+      "blinkFile": "base/base_sheep_f_blink.png"
+    },
+    {
+      "id": "base_monkey_m",
+      "file": "base/base_monkey_m.png",
+      "label": "원숭이 (남)",
+      "zodiac": "monkey",
+      "sex": "m",
+      "blinkFile": "base/base_monkey_m_blink.png"
+    },
+    {
+      "id": "base_monkey_f",
+      "file": "base/base_monkey_f.png",
+      "label": "원숭이 (여)",
+      "zodiac": "monkey",
+      "sex": "f",
+      "blinkFile": "base/base_monkey_f_blink.png"
+    },
+    {
+      "id": "base_rooster_m",
+      "file": "base/base_rooster_m.png",
+      "label": "닭 (남)",
+      "zodiac": "rooster",
+      "sex": "m",
+      "blinkFile": "base/base_rooster_m_blink.png"
+    },
+    {
+      "id": "base_rooster_f",
+      "file": "base/base_rooster_f.png",
+      "label": "닭 (여)",
+      "zodiac": "rooster",
+      "sex": "f",
+      "blinkFile": "base/base_rooster_f_blink.png"
+    },
+    {
+      "id": "base_dog_m",
+      "file": "base/base_dog_m.png",
+      "label": "개 (남)",
+      "zodiac": "dog",
+      "sex": "m",
+      "blinkFile": "base/base_dog_m_blink.png"
+    },
+    {
+      "id": "base_dog_f",
+      "file": "base/base_dog_f.png",
+      "label": "개 (여)",
+      "zodiac": "dog",
+      "sex": "f",
+      "blinkFile": "base/base_dog_f_blink.png"
+    },
+    {
+      "id": "base_pig_m",
+      "file": "base/base_pig_m.png",
+      "label": "돼지 (남)",
+      "zodiac": "pig",
+      "sex": "m",
+      "blinkFile": "base/base_pig_m_blink.png"
+    },
+    {
+      "id": "base_pig_f",
+      "file": "base/base_pig_f.png",
+      "label": "돼지 (여)",
+      "zodiac": "pig",
+      "sex": "f",
+      "blinkFile": "base/base_pig_f_blink.png"
+    }
+  ],
+  "outfit": [
+    {
+      "id": "outfit_01",
+      "file": "outfit/outfit_01.png",
+      "label": "연두 니트",
+      "ohaeng": "木"
+    },
+    {
+      "id": "outfit_02",
+      "file": "outfit/outfit_02.png",
+      "label": "초록 조끼",
+      "ohaeng": "木"
+    },
+    {
+      "id": "outfit_03",
+      "file": "outfit/outfit_03.png",
+      "label": "꽃무늬 카디건",
+      "ohaeng": "木"
+    },
+    {
+      "id": "outfit_04",
+      "file": "outfit/outfit_04.png",
+      "label": "코랄 후드",
+      "ohaeng": "火"
+    },
+    {
+      "id": "outfit_05",
+      "file": "outfit/outfit_05.png",
+      "label": "빨간 스카프 코트",
+      "ohaeng": "火"
+    },
+    {
+      "id": "outfit_06",
+      "file": "outfit/outfit_06.png",
+      "label": "여름 셔츠",
+      "ohaeng": "火"
+    },
+    {
+      "id": "outfit_07",
+      "file": "outfit/outfit_07.png",
+      "label": "머스터드 스웨터",
+      "ohaeng": "土"
+    },
+    {
+      "id": "outfit_08",
+      "file": "outfit/outfit_08.png",
+      "label": "베이지 트렌치",
+      "ohaeng": "土"
+    },
+    {
+      "id": "outfit_09",
+      "file": "outfit/outfit_09.png",
+      "label": "황토 니트 조끼",
+      "ohaeng": "土"
+    },
+    {
+      "id": "outfit_10",
+      "file": "outfit/outfit_10.png",
+      "label": "화이트 셔츠",
+      "ohaeng": "金"
+    },
+    {
+      "id": "outfit_11",
+      "file": "outfit/outfit_11.png",
+      "label": "실버 패딩",
+      "ohaeng": "金"
+    },
+    {
+      "id": "outfit_12",
+      "file": "outfit/outfit_12.png",
+      "label": "회색 정장",
+      "ohaeng": "金"
+    },
+    {
+      "id": "outfit_13",
+      "file": "outfit/outfit_13.png",
+      "label": "네이비 코트",
+      "ohaeng": "水"
+    },
+    {
+      "id": "outfit_14",
+      "file": "outfit/outfit_14.png",
+      "label": "검정 후드",
+      "ohaeng": "水"
+    },
+    {
+      "id": "outfit_15",
+      "file": "outfit/outfit_15.png",
+      "label": "파랑 한복 (신년 스페셜 겸용)",
+      "ohaeng": "水"
+    }
+  ],
+  "acc": [
+    {
+      "id": "acc_01",
+      "file": "acc/acc_01.png",
+      "label": "안경",
+      "ohaeng": "金"
+    },
+    {
+      "id": "acc_02",
+      "file": "acc/acc_02.png",
+      "label": "은빛 열쇠",
+      "ohaeng": "金"
+    },
+    {
+      "id": "acc_03",
+      "file": "acc/acc_03.png",
+      "label": "황금 방패",
+      "ohaeng": "金"
+    },
+    {
+      "id": "acc_04",
+      "file": "acc/acc_04.png",
+      "label": "동전",
+      "ohaeng": "金"
+    },
+    {
+      "id": "acc_05",
+      "file": "acc/acc_05.png",
+      "label": "은방울",
+      "ohaeng": "金"
+    },
+    {
+      "id": "acc_06",
+      "file": "acc/acc_06.png",
+      "label": "클로버",
+      "ohaeng": "木"
+    },
+    {
+      "id": "acc_07",
+      "file": "acc/acc_07.png",
+      "label": "새싹 화분",
+      "ohaeng": "木"
+    },
+    {
+      "id": "acc_08",
+      "file": "acc/acc_08.png",
+      "label": "책",
+      "ohaeng": "木"
+    },
+    {
+      "id": "acc_09",
+      "file": "acc/acc_09.png",
+      "label": "나무 연필",
+      "ohaeng": "木"
+    },
+    {
+      "id": "acc_10",
+      "file": "acc/acc_10.png",
+      "label": "물방울 펜던트",
+      "ohaeng": "水"
+    },
+    {
+      "id": "acc_11",
+      "file": "acc/acc_11.png",
+      "label": "파란 우산",
+      "ohaeng": "水"
+    },
+    {
+      "id": "acc_12",
+      "file": "acc/acc_12.png",
+      "label": "물고기 참",
+      "ohaeng": "水"
+    },
+    {
+      "id": "acc_13",
+      "file": "acc/acc_13.png",
+      "label": "파란 모자",
+      "ohaeng": "水"
+    },
+    {
+      "id": "acc_14",
+      "file": "acc/acc_14.png",
+      "label": "촛불",
+      "ohaeng": "火"
+    },
+    {
+      "id": "acc_15",
+      "file": "acc/acc_15.png",
+      "label": "해바라기",
+      "ohaeng": "火"
+    },
+    {
+      "id": "acc_16",
+      "file": "acc/acc_16.png",
+      "label": "반짝별 핀",
+      "ohaeng": "火"
+    },
+    {
+      "id": "acc_17",
+      "file": "acc/acc_17.png",
+      "label": "도자기 컵",
+      "ohaeng": "土"
+    },
+    {
+      "id": "acc_18",
+      "file": "acc/acc_18.png",
+      "label": "산 모양 브로치",
+      "ohaeng": "土"
+    },
+    {
+      "id": "acc_19",
+      "file": "acc/acc_19.png",
+      "label": "쿠키",
+      "ohaeng": "土"
+    },
+    {
+      "id": "acc_20",
+      "file": "acc/acc_20.png",
+      "label": "도토리 가방 참",
+      "ohaeng": "土"
+    }
+  ]
+}

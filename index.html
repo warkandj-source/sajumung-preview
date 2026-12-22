@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f4ecd9">
+<title>사주콘 (SAJUCON) · 내 사주 이모티콘 — LIVE PREVIEW</title>
+<meta name="description" content="사주콘(SAJUCON) 라이브 프리뷰 — 내 사주 이모티콘: 만세력 4기둥·오행 계산, 69장 4단 레이어 캐릭터, 연주 천간 오행색, 둘이 투샷, 카드 저장">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/stage.css">
+<link rel="stylesheet" href="css/preview.css">
+</head>
+<body>
+
+<div class="preview-banner" id="preview-banner">
+  🧪 <b>실제 서비스 프리뷰</b> <span>— 로그인·결제·LLM 심층 풀이는 키/계약 후 연결 · 내 사주 이모티콘 「사주콘(SAJUCON)」</span>
+</div>
+
+<div class="app pv-app" id="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">四</span>
+      <span class="brand-text">사주콘 · SAJUCON</span>
+    </div>
+    <span class="live-pill">LIVE PREVIEW</span>
+  </header>
+
+  <!-- ===================== 1단계: 입력 화면 ===================== -->
+  <main id="screen-input">
+    <section class="hero">
+      <p class="hero-kicker"><span class="hero-dot"></span>2027 정미년(丁未年) · 전통 명리 기반</p>
+      <h1 class="hero-title">내 사주 이모티콘 만나기</h1>
+      <p class="hero-sub">생년월일시만 넣으면 사주팔자 4기둥 · 오행 밸런스 · 2027 정미년 키워드를 실제 만세력으로 계산하고, 내 띠 이모티콘의 오늘 착장을 보여 드립니다.</p>
+      <div class="hero-badges">
+        <span>생년월일시 저장 없음</span>
+        <span>69장 실제 에셋</span>
+        <span>참고·재미용</span>
+      </div>
+    </section>
+
+    <form id="saju-form" class="paper-card form-card" novalidate autocomplete="off">
+      <div class="field">
+        <label for="name">이름 <em>선택 · 카드에 안 들어가요</em></label>
+        <input id="name" name="name" type="text" maxlength="12" placeholder="예: 두두" enterkeyhint="done">
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <label id="gender-label">성별</label>
+          <div class="segmented" id="gender-seg" role="group" aria-labelledby="gender-label">
+            <button type="button" class="is-active" data-value="M" aria-pressed="true">남</button>
+            <button type="button" data-value="F" aria-pressed="false">여</button>
+          </div>
+          <input type="hidden" id="gender" value="M">
+        </div>
+        <div class="field">
+          <label id="calendar-label">달력</label>
+          <div class="segmented" id="calendar-seg" role="group" aria-labelledby="calendar-label">
+            <button type="button" class="is-active" data-value="solar" aria-pressed="true">양력</button>
+            <button type="button" data-value="lunar" aria-pressed="false">음력</button>
+          </div>
+          <input type="hidden" id="calendar" value="solar">
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="birth-year">생년월일</label>
+        <div class="date-row">
+          <select id="birth-year" aria-label="태어난 해"></select><span class="unit">년</span>
+          <select id="birth-month" aria-label="태어난 달"></select><span class="unit">월</span>
+          <select id="birth-day" aria-label="태어난 날"></select><span class="unit">일</span>
+        </div>
+        <label class="check-inline leap-check" id="leap-wrap">
+          <input type="checkbox" id="lunar-leap">
+          <span id="leap-text">음력 윤달</span>
+        </label>
+        <p class="hint" id="date-convert-hint">양력 1990-05-15 = 음력 1990-04-21 (평달)</p>
+      </div>
+
+      <div class="field">
+        <div class="time-head">
+          <label for="birth-hour">태어난 시간</label>
+          <label class="check-inline">
+            <input type="checkbox" id="time-unknown">
+            <span>시간 모름</span>
+          </label>
+        </div>
+        <div class="time-row" id="time-row">
+          <select id="birth-hour" aria-label="태어난 시"></select><span class="unit">시</span>
+          <select id="birth-minute" aria-label="태어난 분"></select><span class="unit">분</span>
+        </div>
+        <p class="hint">한국 표준시(KST) 기준 · 자시(23:00~)는 23시부터 다음 날 일주 적용</p>
+      </div>
+
+      <p id="form-error" class="form-error" role="alert" hidden></p>
+
+      <button type="submit" class="btn btn-primary btn-xl" id="btn-submit">
+        내 사주콘 무료로 보기
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <p class="privacy-note">
+        <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M7 10V8a5 5 0 0 1 10 0v2M6 10h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        이 프리뷰는 브라우저에서만 계산하며 서버로 아무것도 보내지 않아요. 공유 카드에는 생년월일·이름·시간이 들어가지 않습니다.
+      </p>
+    </form>
+  </main>
+
+  <!-- ===================== 2단계: 결과 화면 ===================== -->
+  <main id="screen-result" hidden>
+    <div class="result-top">
+      <button type="button" class="btn btn-ghost" id="btn-back">← 다시 입력</button>
+      <span class="result-badge">브라우저에서 계산한 실제 만세력</span>
+    </div>
+
+    <div class="pv-layout">
+      <section class="pv-left">
+        <div class="alias-row" id="alias-row"></div>
+
+        <div class="stage-wrap">
+          <div class="stage pv-stage" id="pv-stage" role="button" tabindex="0" aria-label="사주콘 캐릭터 무대 — 누르면 이미지와 한줄평 공유"></div>
+          <p class="stage-hint" id="stage-hint">👆 이미지를 누르면 공유(이미지+한줄평)</p>
+        </div>
+
+        <div class="pv-actions">
+          <button class="btn btn-primary full" id="btn-share-img" type="button">💬 이미지+한줄평 공유</button>
+          <button class="btn btn-outline" id="btn-save-png" type="button">PNG 저장 (1080×1350)</button>
+          <button class="btn btn-outline" id="btn-save-gif" type="button">GIF 저장 (움짤)</button>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title">연주 천간 오행색 <span>60갑자 5색 · 생년 자동 매칭</span></div>
+          <div class="tint-row" id="tint-row"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title">오늘 운세 점수 <span>뱃지·스티커 체험</span></div>
+          <div class="score-row" id="score-row"></div>
+          <div class="score-slider">
+            <input type="range" id="score-range" min="0" max="100" value="75" step="1" aria-label="오늘 점수">
+            <span class="score-val" id="score-val">75점</span>
+            <span class="score-mood" id="score-mood">무난</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="pv-right">
+        <div class="panel">
+          <div class="panel-title">보기 모드 <span>혼자 / 둘이 투샷</span></div>
+          <div class="pv-seg" id="mode-seg" role="group" aria-label="보기 모드">
+            <button type="button" data-mode="single" class="is-active" aria-pressed="true">🙋 혼자 보기</button>
+            <button type="button" data-mode="duo" aria-pressed="false">👯 둘이 투샷</button>
+          </div>
+          <div id="duo-panel" hidden>
+            <div class="duo-grid">
+              <div class="field-inline">
+                <label for="partner-zodiac">상대 띠</label>
+                <select id="partner-zodiac"></select>
+              </div>
+              <div class="field-inline">
+                <label for="partner-sex">상대 성별</label>
+                <select id="partner-sex"><option value="f">여</option><option value="m">남</option></select>
+              </div>
+              <div class="field-inline">
+                <label for="partner-tint">상대 천간색</label>
+                <select id="partner-tint"></select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title">직접 갈아입히기 <span>bg 10 · base 24 · outfit 15 · acc 20</span></div>
+          <div class="chip-label">배경 <span>10종</span></div>
+          <div class="chip-wrap" id="pick-bg"></div>
+          <div class="chip-label">기본 동물 <span>24종 (12간지 × 남/여)</span></div>
+          <div class="chip-wrap" id="pick-base"></div>
+          <div class="chip-label">의상 <span>15종 (오행 5색 × 3벌)</span></div>
+          <div class="chip-wrap" id="pick-outfit"></div>
+          <div class="chip-label">행운 소품 <span>20종</span></div>
+          <div class="chip-wrap" id="pick-acc"></div>
+          <div class="panel-btns">
+            <button class="btn btn-outline" id="btn-random" type="button">🎲 랜덤 착장</button>
+            <button class="btn btn-outline" id="btn-lock" type="button" aria-pressed="false">🔒 잠금 프리뷰</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <article class="receipt pv-result" id="receipt"></article>
+
+    <div class="result-actions">
+      <button type="button" class="btn btn-primary btn-xl" id="btn-again-bottom">다른 생년월일로 다시 보기</button>
+    </div>
+  </main>
+
+  <footer class="legal-footer">
+    <p class="legal-notice">입력하신 생년월일시는 이 기기에서만 계산되며 서버로 전송·저장되지 않습니다. 전통 명리학 기반 참고·재미용 서비스입니다.</p>
+    <p class="legal-copy">사주콘 (SAJUCON) · LIVE PREVIEW · 69장 에셋·만세력 계산은 실제 서비스와 동일</p>
+  </footer>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="vendor/lunar.js"></script>
+<script src="js/korean-lunar-data.js"></script>
+<script src="js/korean-lunar.js"></script>
+<script src="js/saju-core.js"></script>
+<script src="js/saju-texts.js"></script>
+<script src="js/daily.js"></script>
+<script src="vendor/gifenc.js"></script>
+<script src="js/preview-util.js"></script>
+<script src="js/preview-card.js"></script>
+<script src="js/preview.js"></script>
+</body>
+</html>
