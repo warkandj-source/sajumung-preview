@@ -84,8 +84,9 @@ def main():
         check('라이브 타이틀 사주콘(SAJUCON)', '사주콘' in page.title() and 'SAJUCON' in page.title(), page.title())
         banner = page.inner_text('#preview-banner')
         check('라이브 상단 배너 프리뷰 에디션 1줄', '프리뷰 에디션' in banner and page.evaluate("document.querySelector('#preview-banner').getBoundingClientRect().height") <= 40, banner)
-        check('라이브 v2 마크업 (LIVE PREVIEW 배지 없음 · 5탭 · 4선)',
-              page.locator('.live-pill').count() == 0 and page.locator('#saju-tabs .saju-tab').count() == 5 and page.locator('#worry-grid .worry-btn').count() == 4)
+        check('라이브 v2 마크업 (LIVE PREVIEW 배지 없음 · 5탭)',
+              page.locator('.live-pill').count() == 0 and page.locator('#saju-tabs .saju-tab').count() == 5,
+              'pills=%d tabs=%d' % (page.locator('.live-pill').count(), page.locator('#saju-tabs .saju-tab').count()))
         man = page.evaluate('() => window.__preview.manifest()')
         check('라이브 manifest 69장 로드', [len(man[k]) for k in ['bg', 'base', 'outfit', 'acc']] == [10, 24, 15, 20])
         codes = page.evaluate('''async (files) => {
@@ -97,6 +98,8 @@ def main():
         check('라이브 69장 PNG 전부 HTTP 200', len(codes) == 69 and not bad, 'checked=%d bad=%d' % (len(codes), len(bad)))
 
         fill_form(page, 1990, 5, 15, 12, 'F')
+        check('LIVE v2 핵심 질의 4선·행운 소품 3·2×2 요약 렌더', page.locator('#worry-grid .worry-btn').count() == 4 and page.locator('#lucky-row .lucky-item').count() == 3 and page.locator('#saju-grid .mini-cell').count() == 4,
+              '%d/%d/%d' % (page.locator('#worry-grid .worry-btn').count(), page.locator('#lucky-row .lucky-item').count(), page.locator('#saju-grid .mini-cell').count()))
         cols = pillar_cols(page)
         check('LIVE 1990-05-15 12:00 여 → 庚午·辛巳·庚辰·壬午', cols == ['庚午', '辛巳', '庚辰', '壬午'], cols)
         imgs = page.evaluate('''() => Array.from(document.querySelectorAll('#pv-stage img')).map(i => ({cls: i.className, ok: i.complete, w: i.naturalWidth, h: i.naturalHeight}))''')

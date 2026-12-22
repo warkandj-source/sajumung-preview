@@ -35,4 +35,4 @@
 ## 검증
 
 - `python3 verify_preview.py` — 로컬 Playwright (모바일 393×852 @2x · 데스크톱 1280×900): **77/77 PASS**, 콘솔/페이지 에러 0 · 4xx/5xx 0
-- `python3 verify_live.py` — 배포 URL 라이브 검증: 전 항목 PASS
+- `python3 verify_live.py` — 배포 URL 라이브 검증: **34/34 PASS**
