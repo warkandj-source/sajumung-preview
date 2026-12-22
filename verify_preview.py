@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-verify_preview.py — 사주콘 (SAJUCON) v2 · PRIVATE SAJU EDITION 로컬 검증
+verify_preview.py — 사주콘 (SAJUCON) v2.1 · PRIVATE SAJU EDITION 로컬 검증
  - 로컬 HTTP 서버로 preview/ 서빙 (HTTP 200 · 4xx/5xx 0)
  - Playwright 모바일 393×852 @2x / 데스크톱 1280×900
- - 검증: 만세력 4기둥 · 69장 PNG · 오행색 틴트 · 이미지 바로 아래 5탭+2×2 · 고민 4선 ·
+ - v2.1 검증: 5탭이 무대 바로 아래·공유 버튼 위(tabsBottom < shareTop) · 감정 카드 글씨 확대
+         (본문 ≥16px · 한줄평 ≥22px · 2×2/핵심질의/행운 소품 글씨) · 가로 넘침 0
+ - 검증: 만세력 4기둥 · 69장 PNG · 오행색 틴트 · 5탭+2×2 · 고민 4선 ·
          행운 소품(≤3, 착용/해제) · 말풍선(얼굴 가림 0, 프리셋/직접 입력) · 봉인 함(출석 localStorage) ·
          인연 케미 감정(투샷) · 접힘 서랍 · 점수 뱃지 · PNG/GIF · Web Share/폴백
- - 스크린샷: ../preview_v2_mobile_top.png, ../preview_v2_mobile_saju.png, ../preview_v2_desktop.png 등
+ - 스크린샷: ../preview_v21_mobile_top.png, ../preview_v21_mobile_saju.png, ../preview_v21_desktop.png 등
 실행:
   PATH=/workspace/tmp/node/bin:$PATH python3 verify_preview.py
 """
@@ -124,7 +126,7 @@ def main():
         check('모바일 가로 넘침 없음 (입력 화면)', sw <= 393, 'scrollWidth=%d' % sw)
         man = page.evaluate('() => window.__preview.manifest()')
         check('manifest 69장 로드', [len(man[k]) for k in ['bg', 'base', 'outfit', 'acc']] == [10, 24, 15, 20])
-        page.screenshot(path=str(OUT / 'preview_v2_mobile_input.png'))
+        page.screenshot(path=str(OUT / 'preview_v21_mobile_input.png'))
 
         print('\n[2] 만세력 입력 → 1990-05-15 12:00 여')
         fill_form(page, 1990, 5, 15, 12, 'F')
@@ -153,19 +155,53 @@ def main():
         src_auto = page.get_attribute('#pv-stage .layer-base', 'src')
         check('Canvas 오행색 틴트 적용(base data:image/png)', src_auto.startswith('data:image/png'), src_auto[:30])
 
-        print('\n[4] 이미지 바로 아래: 만세력 요약 칩 + 인기 사주 5탭 + 2×2 요약')
+        print('\n[4] v2.1 배치: 무대 → 5탭 → 공유 버튼 → 요약 칩 + 감정 카드 + 2×2 요약')
         summ = page.inner_text('#saju-summary')
         check('요약 칩 1줄 (백말띠 · 庚午년 · 부족 오행: 목)', '백말띠' in summ and '庚午년' in summ and '부족 오행: 목' in summ, summ.replace('\n', ' '))
         tabs = page.evaluate('''() => Array.from(document.querySelectorAll('#saju-tabs .saju-tab')).map(b => ({key: b.dataset.tab, text: b.innerText.trim(), active: b.classList.contains('is-active')}))''')
         check('5탭 (총운·연애운·금전운·건강운·직장운)', [t['key'] for t in tabs] == ['total', 'love', 'money', 'health', 'work'] and
               all(k in ''.join(t['text'] for t in tabs) for k in ['총운', '연애', '금전', '건강', '직장']) and tabs[0]['active'], tabs)
         geo = page.evaluate('''() => {
-            const st = document.querySelector('#pv-stage').getBoundingClientRect();
-            const tabs = document.querySelector('#saju-tabs').getBoundingClientRect();
-            const rc = document.querySelector('#report-reading').getBoundingClientRect();
-            return { stageBottom: st.bottom, readingTop: rc.top, tabsTop: tabs.top, vh: innerHeight };
+            const r = s => document.querySelector(s).getBoundingClientRect();
+            const st = r('#pv-stage'), tb = r('#saju-tabs'), ac = r('.pv-actions'), sm = r('#saju-summary'), rc = r('#report-reading'), gr = r('#saju-grid');
+            return { stageBottom: st.bottom, tabsTop: tb.top, tabsBottom: tb.bottom, shareTop: ac.top, shareBottom: ac.bottom,
+                     summaryTop: sm.top, readingTop: rc.top, gridTop: gr.top, vh: innerHeight,
+                     tabsParent: document.querySelector('#saju-tabs').parentElement.id || document.querySelector('#saju-tabs').parentElement.className };
         }''')
-        check('탭이 무대 바로 아래 + 첫 화면에 노출', geo['readingTop'] >= geo['stageBottom'] and 0 < geo['tabsTop'] - geo['stageBottom'] < 190 and geo['tabsTop'] < geo['vh'], geo)
+        check('v2.1 5탭이 무대 바로 아래·공유 버튼 위 (tabsBottom < shareTop)', geo['tabsParent'] == 'pv-tabs-slot' and geo['stageBottom'] <= geo['tabsTop'] and geo['tabsBottom'] < geo['shareTop'] and
+              geo['shareBottom'] <= geo['summaryTop'] and geo['summaryTop'] < geo['readingTop'] < geo['gridTop'], geo)
+        check('5탭 바 첫 화면(393×852)에 노출', 0 < geo['tabsTop'] < geo['vh'] and geo['tabsBottom'] <= geo['vh'], {'tabsTop': round(geo['tabsTop'], 1), 'tabsBottom': round(geo['tabsBottom'], 1), 'vh': geo['vh']})
+        typo = page.evaluate('''() => {
+            const q = s => document.querySelector(s);
+            const fs = s => { const e = q(s); return e ? parseFloat(getComputedStyle(e).fontSize) : 0; };
+            const tabEls = Array.from(document.querySelectorAll('#saju-tabs .saju-tab'));
+            const lc = q('.rc-line'); const lcs = getComputedStyle(lc);
+            const nameEls = Array.from(document.querySelectorAll('.mini-name'));
+            return {
+              tabFs: Math.min(...tabEls.map(b => parseFloat(getComputedStyle(b).fontSize))),
+              tabH: Math.min(...tabEls.map(b => b.getBoundingClientRect().height)),
+              tabW: tabEls.map(b => Math.round(b.getBoundingClientRect().width)),
+              tabOverflow: tabEls.map(b => b.scrollWidth - b.clientWidth),
+              tabWrap: Math.max(...tabEls.map(b => b.getClientRects().length)),
+              rcHeadline: fs('.rc-headline'), rcLine: fs('.rc-line'),
+              rcLineLh: Math.round(parseFloat(lcs.lineHeight) / parseFloat(lcs.fontSize) * 100) / 100,
+              rcLineColor: lcs.color, rcTitle: fs('.rc-title'), rcChip: fs('.rc-chip'), rcGrade: fs('.rc-grade'), readingNote: fs('.reading-note'),
+              gridTitle: fs('.grid-title'), miniName: fs('.mini-name'), miniShort: fs('.mini-short'), miniScore: fs('.mini-score'),
+              miniNameOverflow: nameEls.map(e => e.scrollWidth - e.clientWidth),
+              wbLabel: fs('.wb-label'), docScrollW: document.documentElement.scrollWidth
+            };
+        }''')
+        check('v2.1 탭 라벨 14.5~15px · 터치 높이 ≥44px · 한 줄(줄바꿈 0) · 넘침 0', 14.5 <= typo['tabFs'] <= 15.5 and typo['tabH'] >= 44 and typo['tabWrap'] == 1 and max(typo['tabOverflow']) <= 0 and typo['docScrollW'] <= 393,
+              {'fs': typo['tabFs'], 'h': round(typo['tabH'], 1), 'overflow': typo['tabOverflow'], 'docW': typo['docScrollW']})
+        check('v2.1 감정 카드: 한줄평 22~24px · 본문 16~16.5px · 줄간격 1.75 · 글자색 #2A231E',
+              22 <= typo['rcHeadline'] <= 24 and 16 <= typo['rcLine'] <= 16.5 and typo['rcLineLh'] >= 1.7 and typo['rcLineColor'] == 'rgb(42, 35, 30)',
+              {'headline': typo['rcHeadline'], 'line': typo['rcLine'], 'lh': typo['rcLineLh'], 'color': typo['rcLineColor']})
+        check('v2.1 보조 안내·근거·태그 ≥13.5px (등급·칩·하단 주석)', typo['rcGrade'] >= 13.5 and typo['rcChip'] >= 13.5 and typo['readingNote'] >= 13.5,
+              {'grade': typo['rcGrade'], 'chip': typo['rcChip'], 'note': typo['readingNote']})
+        check('v2.1 2×2 요약표: 타이틀 14.5px · 한줄평 13.5~14px · 점수 22~24px · 이름 넘침 0',
+              typo['gridTitle'] >= 14.5 and 14.5 <= typo['miniName'] <= 15.5 and 13.5 <= typo['miniShort'] <= 14.5 and 22 <= typo['miniScore'] <= 24 and max(typo['miniNameOverflow']) <= 0,
+              {'gridTitle': typo['gridTitle'], 'name': typo['miniName'], 'short': typo['miniShort'], 'score': typo['miniScore'], 'nameOverflow': typo['miniNameOverflow']})
+        check('v2.1 핵심 질의 질문 타이틀 ≥15px', typo['wbLabel'] >= 15, typo['wbLabel'])
         card0 = page.evaluate('''() => ({
             tab: document.querySelector('#reading-card').dataset.tab,
             title: document.querySelector('#reading-card .rc-title').innerText,
@@ -196,15 +232,18 @@ def main():
                 head: document.querySelector('#reading-card .rc-headline').innerText,
                 nlines: document.querySelectorAll('#reading-card .rc-line').length,
                 text: document.querySelector('#reading-card').innerText,
-                active: document.querySelector('#saju-tabs .saju-tab.is-active').dataset.tab
+                active: document.querySelector('#saju-tabs .saju-tab.is-active').dataset.tab,
+                scrollW: document.documentElement.scrollWidth,
+                lineOverflow: Math.max(...Array.from(document.querySelectorAll('#reading-card .rc-line')).map(e => e.scrollWidth - e.clientWidth))
             })''')
-            tab_titles[key] = (c['tab'], c['title'], len(c['head']), c['nlines'], c['active'])
+            tab_titles[key] = (c['tab'], c['title'], len(c['head']), c['nlines'], c['active'], c['scrollW'], c['lineOverflow'])
         ok = (tab_titles['love'][0] == 'love' and '연애운' in tab_titles['love'][1] and tab_titles['love'][2] >= 6 and tab_titles['love'][3] == 2 and
               tab_titles['money'][0] == 'money' and '금전운' in tab_titles['money'][1] and tab_titles['money'][3] == 2 and
               tab_titles['health'][0] == 'health' and '건강운' in tab_titles['health'][1] and tab_titles['health'][3] == 2 and
               tab_titles['work'][0] == 'work' and '직장' in tab_titles['work'][1] and tab_titles['work'][3] == 2 and
               all(tab_titles[k][4] == k for k in tab_titles))
         check('탭 전환 5종: 카드 제목·2줄 풀이·활성 탭 정상', ok, tab_titles)
+        check('탭 5종 각각 가로 넘침 0 (문서 ≤393 · 본문 줄 넘침 0)', all(tab_titles[k][5] <= 393 and tab_titles[k][6] <= 0 for k in tab_titles), {k: (tab_titles[k][5], tab_titles[k][6]) for k in tab_titles})
         # 2×2 클릭 → 탭 전환
         page.click('#saju-grid .mini-cell[data-mini="health"]')
         page.wait_for_timeout(120)
@@ -233,6 +272,17 @@ def main():
         okw = all(worry_seen[k]['worry'] == k and worry_seen[k]['active'] == k and any(v in worry_seen[k]['verdict'] for v in ['긍정', '신중', '기다림']) and
                   worry_seen[k]['seal'] in ['吉', '愼', '待'] and len(worry_seen[k]['headline']) > 4 and worry_seen[k]['nlines'] == 2 and '행운' in worry_seen[k]['tip'] for k in worry_seen)
         check('4선 각각: 길(吉)/중(平)/신중(愼) 배지 + 2줄 조언 + 행운 팁', okw, {k: (v['verdict'], v['seal'], v['headline']) for k, v in worry_seen.items()})
+        wtypo = page.evaluate('''() => ({
+            waLine: parseFloat(getComputedStyle(document.querySelector('.wa-line')).fontSize),
+            waLineLh: Math.round(parseFloat(getComputedStyle(document.querySelector('.wa-line')).lineHeight) / parseFloat(getComputedStyle(document.querySelector('.wa-line')).fontSize) * 100) / 100,
+            waHeadline: parseFloat(getComputedStyle(document.querySelector('.wa-headline')).fontSize),
+            waTip: parseFloat(getComputedStyle(document.querySelector('.wa-tip')).fontSize),
+            wbLabel: parseFloat(getComputedStyle(document.querySelector('.wb-label')).fontSize),
+            wbSub: parseFloat(getComputedStyle(document.querySelector('.wb-sub')).fontSize),
+            docW: document.documentElement.scrollWidth
+        })''')
+        check('v2.1 핵심 질의 4선 답변 본문 15.5~16px · 질문 타이틀 15px · 가로 넘침 0',
+              15.5 <= wtypo['waLine'] <= 16.5 and wtypo['waLineLh'] >= 1.7 and wtypo['wbLabel'] >= 15 and wtypo['waTip'] >= 13.5 and wtypo['docW'] <= 393, wtypo)
         page.click('#worry-grid .worry-btn[data-worry="exam"]')
         page.wait_for_timeout(120)
         check('활성 고민 버튼 다시 클릭 → 접힘', page.evaluate("() => document.querySelector('#worry-answer').hidden"))
@@ -241,7 +291,7 @@ def main():
         page.wait_for_timeout(300)
         page.evaluate('''() => { const r = document.querySelector('#worry-section').getBoundingClientRect(); window.scrollTo(0, r.top + window.scrollY - 60); }''')
         page.wait_for_timeout(250)
-        page.screenshot(path=str(OUT / 'preview_v2_mobile_worry.png'))
+        page.screenshot(path=str(OUT / 'preview_v21_mobile_worry.png'))
 
         print('\n[7] 행운의 소품 — 해당되는 것만 ≤3개 + 착용/해제')
         lucky = page.evaluate('''() => Array.from(document.querySelectorAll('#lucky-row .lucky-item')).map(b => ({
@@ -250,6 +300,16 @@ def main():
             thumbOk: (() => { const i = b.querySelector('img'); return i.complete && i.naturalWidth > 0; })() }))''')
         check('메인 행운 소품 3개 이하 (해당 사주만)', 1 <= len(lucky) <= 3 and all(l['thumbOk'] and len(l['reason']) > 6 for l in lucky), lucky)
         check('첫 소품 자동 착용 상태 (acc_06 · 목 기운)', lucky[0]['id'] == 'acc_06' and lucky[0]['worn'] and '부족한 목' in lucky[0]['reason'], lucky[0])
+        ltypo = page.evaluate('''() => ({
+            name: parseFloat(getComputedStyle(document.querySelector('.lucky-name')).fontSize),
+            reason: parseFloat(getComputedStyle(document.querySelector('.lucky-reason')).fontSize),
+            reasonOverflow: Math.max(...Array.from(document.querySelectorAll('.lucky-reason')).map(e => e.scrollWidth - e.clientWidth)),
+            stateOverflow: Math.max(...Array.from(document.querySelectorAll('.lucky-state')).map(e => e.scrollWidth - e.clientWidth)),
+            stateH: Math.max(...Array.from(document.querySelectorAll('.lucky-state')).map(e => e.getBoundingClientRect().height)),
+            docW: document.documentElement.scrollWidth
+        })''')
+        check('v2.1 행운 소품: 이름 15px · 선정 이유 13px · 상태 1줄 · 가로 넘침 0',
+              ltypo['name'] == 15 and ltypo['reason'] == 13 and ltypo['reasonOverflow'] <= 0 and ltypo['stateOverflow'] <= 0 and ltypo['stateH'] <= 28 and ltypo['docW'] <= 393, ltypo)
         before_src = page.get_attribute('#pv-stage .layer-acc', 'src')
         page.click('#lucky-row .lucky-item:nth-child(2)')
         wait_stage(page)
@@ -370,7 +430,7 @@ def main():
               len(model['lucky']) == 2 and all(l.get('label') and l.get('reason') and l.get('thumb', '').startswith('data:image/png') for l in model['lucky']) and
               '추천 행운 소품: ' in model['shareText'] and model['shareText'].endswith(' — 사주콘') and
               not any(k in model['keys'] for k in ['name', 'birth', 'hour', 'minute', 'solar']), model['shareText'])
-        page.screenshot(path=str(OUT / 'preview_v2_mobile_chemi.png'))
+        page.screenshot(path=str(OUT / 'preview_v21_mobile_chemi.png'))
         page.click('#btn-chemi-close')
         page.wait_for_timeout(250)
         ch3 = page.evaluate("() => ({hidden: document.querySelector('#chemi-panel').hidden, mode: window.__preview.state.mode, right: document.querySelectorAll('#pv-stage .pos.right').length})")
@@ -448,7 +508,7 @@ def main():
         with page.expect_download(timeout=30000) as dl:
             page.click('#btn-save-png')
         d = dl.value
-        card_png = str(OUT / 'preview_v2_card.png')
+        card_png = str(OUT / 'preview_v21_card.png')
         d.save_as(card_png)
         dims = png_dims(card_png)
         check('PNG 카드 1080×1350 저장', dims == (1080, 1350) and os.path.getsize(card_png) > 30000, '%s · %dKB · %s' % (dims, os.path.getsize(card_png) // 1024, d.suggested_filename))
@@ -523,28 +583,28 @@ def main():
         wait_stage(page)
         page.evaluate('window.scrollTo(0, 0)')
         page.wait_for_timeout(350)
-        page.screenshot(path=str(OUT / 'preview_v2_mobile_top.png'))
-        check('preview_v2_mobile_top.png (786×1704)', png_dims(str(OUT / 'preview_v2_mobile_top.png')) == (786, 1704), png_dims(str(OUT / 'preview_v2_mobile_top.png')))
+        page.screenshot(path=str(OUT / 'preview_v21_mobile_top.png'))
+        check('preview_v21_mobile_top.png (786×1704)', png_dims(str(OUT / 'preview_v21_mobile_top.png')) == (786, 1704), png_dims(str(OUT / 'preview_v21_mobile_top.png')))
 
-        # 스크롤 내린 사주 리포트: 인기 사주 탭 + 2×2 + 고민 + 행운 소품이 한 장에 들어오도록 클립 캡처
+        # 스크롤 내린 사주 리포트: 5탭(공유 버튼 위) + 요약 칩 + 감정 카드 + 2×2가 한 장에 들어오도록 클립 캡처
         page.click('#saju-tabs .saju-tab[data-tab="love"]')
         page.wait_for_timeout(250)
         clip_info = page.evaluate('''() => {
             const tabs = document.querySelector('#saju-tabs').getBoundingClientRect();
-            const gb = document.querySelector('#giftbox').getBoundingClientRect();
-            return { y0: Math.max(0, tabs.top + window.scrollY - 16), y1: gb.bottom + window.scrollY + 16, w: document.documentElement.clientWidth };
+            const rc = document.querySelector('#report-reading').getBoundingClientRect();
+            return { y0: Math.max(0, tabs.top + window.scrollY - 16), y1: rc.bottom + window.scrollY + 20, w: document.documentElement.clientWidth };
         }''')
-        page.screenshot(path=str(OUT / 'preview_v2_mobile_saju.png'), full_page=True,
+        page.screenshot(path=str(OUT / 'preview_v21_mobile_saju.png'), full_page=True,
                         clip={'x': 0, 'y': clip_info['y0'], 'width': clip_info['w'], 'height': clip_info['y1'] - clip_info['y0']})
-        sdims = png_dims(str(OUT / 'preview_v2_mobile_saju.png'))
-        check('preview_v2_mobile_saju.png (탭+2×2+행운 소품 포함 클립 · 786px @2x)', sdims[0] == 786 and sdims[1] > 1704, '%s / clip=%.0f~%.0f' % (sdims, clip_info['y0'], clip_info['y1']))
+        sdims = png_dims(str(OUT / 'preview_v21_mobile_saju.png'))
+        check('preview_v21_mobile_saju.png (탭+감정 카드+2×2 포함 클립 · 786px @2x)', sdims[0] == 786 and sdims[1] > 1200, '%s / clip=%.0f~%.0f' % (sdims, clip_info['y0'], clip_info['y1']))
         # 같은 내용을 뷰포트(393×852)로 스크롤한 모습도 추가 QA 샷으로 저장
         page.evaluate('''() => {
             const tabs = document.querySelector('#saju-tabs');
             window.scrollTo(0, tabs.getBoundingClientRect().top + window.scrollY - 14);
         }''')
         page.wait_for_timeout(300)
-        page.screenshot(path=str(OUT / 'preview_v2_mobile_saju_view.png'))
+        page.screenshot(path=str(OUT / 'preview_v21_mobile_saju_view.png'))
         vis = page.evaluate('''() => {
             const inView = sel => { const r = document.querySelector(sel).getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight; };
             return { tabs: inView('#saju-tabs'), grid: inView('#saju-grid') };
@@ -553,7 +613,7 @@ def main():
         # 행운 소품 + 봉인 함 뷰포트 샷(추가 QA)
         page.evaluate('''() => { const r = document.querySelector('#lucky-section').getBoundingClientRect(); window.scrollTo(0, r.top + window.scrollY - 46); }''')
         page.wait_for_timeout(250)
-        page.screenshot(path=str(OUT / 'preview_v2_mobile_lucky.png'))
+        page.screenshot(path=str(OUT / 'preview_v21_mobile_lucky.png'))
 
         # 콘솔 에러 최종
         check('콘솔/페이지 에러 0 · 4xx/5xx 0 (모바일)', len(console_errors) == 0 and len(bad_resp) == 0, {'errors': console_errors[:3], 'bad': bad_resp[:3]})
@@ -583,10 +643,35 @@ def main():
         dgrid = dpage.locator('#saju-grid .mini-cell').count()
         dluck = dpage.locator('#lucky-row .lucky-item').count()
         check('데스크톱: 5탭 · 2×2 · 행운 소품 3', dtabs == 5 and dgrid == 4 and dluck == 3, '%d/%d/%d' % (dtabs, dgrid, dluck))
+        dgeo = dpage.evaluate('''() => {
+            const tabs = document.querySelector('#saju-tabs');
+            const tb = tabs.getBoundingClientRect(), rc = document.querySelector('#report-reading').getBoundingClientRect(), card = document.querySelector('#reading-card').getBoundingClientRect(), right = document.querySelector('.pv-right').getBoundingClientRect();
+            const cs = getComputedStyle(document.querySelector('.rc-line'));
+            return { parent: tabs.parentElement.id, tabsTop: tb.top, tabsBottom: tb.bottom, readingTop: rc.top, cardTop: card.top, rightLeft: right.left, tabsLeft: tb.left,
+                     slotHidden: getComputedStyle(document.querySelector('#pv-tabs-slot')).display === 'none', tabsCount: document.querySelectorAll('#saju-tabs').length,
+                     rcLine: parseFloat(cs.fontSize), rcHeadline: parseFloat(getComputedStyle(document.querySelector('.rc-headline')).fontSize),
+                     tabFs: parseFloat(getComputedStyle(document.querySelector('.saju-tab')).fontSize), docW: document.documentElement.scrollWidth };
+        }''')
+        check('데스크톱: 탭은 우측 감정 카드 위 1개만(중복 없음) · 감정 카드 글씨 확대 유지',
+              dgeo['parent'] == 'report-reading' and dgeo['tabsCount'] == 1 and dgeo['slotHidden'] and dgeo['tabsLeft'] >= dgeo['rightLeft'] - 1 and dgeo['tabsBottom'] <= dgeo['cardTop'] + 1 and
+              dgeo['rcLine'] >= 16 and dgeo['rcHeadline'] >= 22 and dgeo['tabFs'] >= 14.5 and dgeo['docW'] <= 1280, dgeo)
         dpage.evaluate('window.scrollTo(0, 0)')
         dpage.wait_for_timeout(400)
-        dpage.screenshot(path=str(OUT / 'preview_v2_desktop.png'))
-        check('preview_v2_desktop.png (1280×900)', png_dims(str(OUT / 'preview_v2_desktop.png')) == (1280, 900), png_dims(str(OUT / 'preview_v2_desktop.png')))
+        dpage.screenshot(path=str(OUT / 'preview_v21_desktop.png'))
+        check('preview_v21_desktop.png (1280×900)', png_dims(str(OUT / 'preview_v21_desktop.png')) == (1280, 900), png_dims(str(OUT / 'preview_v21_desktop.png')))
+        # 뷰포트를 좁혔다 넓혔다 해도 5탭이 한 번에 하나만 올바른 자리에 있는지 (matchMedia 이동)
+        dpage.set_viewport_size({'width': 393, 'height': 852})
+        dpage.wait_for_timeout(300)
+        mv = dpage.evaluate('''() => {
+            const tabs = document.querySelector('#saju-tabs'), tb = tabs.getBoundingClientRect(), ac = document.querySelector('.pv-actions').getBoundingClientRect(), st = document.querySelector('#pv-stage').getBoundingClientRect();
+            return { parent: tabs.parentElement.id, count: document.querySelectorAll('#saju-tabs').length, stageBottom: st.bottom, tabsTop: tb.top, tabsBottom: tb.bottom, shareTop: ac.top, docW: document.documentElement.scrollWidth };
+        }''')
+        check('리사이즈(모바일 축소) 시 5탭이 무대 아래·공유 위로 자동 이동 (1개만 · 넘침 0)',
+              mv['parent'] == 'pv-tabs-slot' and mv['count'] == 1 and mv['stageBottom'] <= mv['tabsTop'] and mv['tabsBottom'] < mv['shareTop'] and mv['docW'] <= 393, mv)
+        dpage.set_viewport_size({'width': 1280, 'height': 900})
+        dpage.wait_for_timeout(300)
+        mv2 = dpage.evaluate("() => ({parent: document.querySelector('#saju-tabs').parentElement.id, count: document.querySelectorAll('#saju-tabs').length})")
+        check('다시 데스크톱으로 넓히면 5탭이 감정 카드 위로 복귀 (중복 없음)', mv2['parent'] == 'report-reading' and mv2['count'] == 1, mv2)
         check('콘솔/페이지 에러 0 · 4xx/5xx 0 (데스크톱)', len(derr) == 0 and len(dbad) == 0, {'errors': derr[:3], 'bad': dbad[:3]})
         dctx.close()
 

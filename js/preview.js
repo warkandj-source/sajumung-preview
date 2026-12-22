@@ -628,7 +628,7 @@
         '<span class="lucky-thumb-wrap"><img class="lucky-thumb" data-thumb="' + asset(x.item.file) + '" src="' + PreviewUtil.transparentPNG() + '" alt="' + esc(x.item.label) + '" width="46" height="46"></span>' +
         '<span class="lucky-name">' + esc(x.item.label) + '</span>' +
         '<span class="lucky-reason">' + esc(x.reason) + '</span>' +
-        '<span class="lucky-state">' + (worn ? '착용 중 · 누르면 해제' : '누르면 착용') + '</span></button>';
+        '<span class="lucky-state">' + (worn ? '착용 중 · 해제' : '누르면 착용') + '</span></button>';
     }).join('');
     hydrateThumbs('#lucky-row');
   }
@@ -1221,11 +1221,35 @@
   }
 
   /* =========================================================
+     5탭 위치: 모바일 = 무대 바로 아래(공유 버튼 위) · 데스크톱 = 감정 카드 위
+     탭 DOM은 #saju-tabs 하나만 쓰고, 뷰포트에 따라 자리만 옮긴다.
+     ========================================================= */
+  var TABS_DESKTOP = window.matchMedia ? window.matchMedia('(min-width: 860px)') : null;
+  function placeTabs() {
+    var tabs = $('#saju-tabs');
+    var slot = $('#pv-tabs-slot');
+    var host = $('#report-reading');
+    if (!tabs || !slot || !host) return;
+    if (TABS_DESKTOP && TABS_DESKTOP.matches) {
+      if (tabs.parentNode !== host) host.insertBefore(tabs, host.firstChild);
+      tabs.classList.remove('in-slot');
+    } else {
+      if (tabs.parentNode !== slot) slot.appendChild(tabs);
+      tabs.classList.add('in-slot');
+    }
+  }
+  if (TABS_DESKTOP) {
+    if (TABS_DESKTOP.addEventListener) TABS_DESKTOP.addEventListener('change', placeTabs);
+    else if (TABS_DESKTOP.addListener) TABS_DESKTOP.addListener(placeTabs);
+  }
+
+  /* =========================================================
      초기화
      ========================================================= */
   function init() {
     loadGift();
     initForm();
+    placeTabs();
     bindEvents();
     fetch('assets/sajumung/manifest.json')
       .then(function (r) { return r.json(); })

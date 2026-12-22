@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-verify_live.py — 배포된 GitHub Pages 라이브 URL 전용 검증 (사주콘 v2 · PRIVATE SAJU EDITION)
+verify_live.py — 배포된 GitHub Pages 라이브 URL 전용 검증 (사주콘 v2.1 · PRIVATE SAJU EDITION)
   https://warkandj-source.github.io/sajumung-preview/
   - HTTP 200 / 69장 에셋 응답 200 / 콘솔 에러 0 · 4xx/5xx 0
-  - 모바일 393×852 @2x · 데스크톱 1280×900 실렌더 스크린샷 (preview_v2_live_*.png)
+  - 모바일 393×852 @2x · 데스크톱 1280×900 실렌더 스크린샷 (preview_v21_live_*.png)
+  - v2.1 DOM 확인: 5탭이 무대 바로 아래·공유 버튼 위(tabsBottom < shareTop) · 감정 카드 글씨 확대
+    (본문 ≥16px · 한줄평 ≥22px) · 탭 라벨 ≥14.5px · 가로 넘침 0
   - v2 새 DOM 확인: 만세력 요약 칩·5탭·2×2·핵심 질의 4선·행운 소품(≤3)·봉인 함(출석)·
     인연 케미 감정·말풍선·추천 소품 공유 텍스트·접힘 서랍·점수 뱃지·PNG/GIF
 실행:
@@ -111,6 +113,25 @@ def main():
         note = page.inner_text('.reading-note')
         check('LIVE 5탭 + 2×2 요약 + 주석', tabs == ['total', 'love', 'money', 'health', 'work'] and grid == ['인연·애정', '재물·금전', '심신·건강', '직업·성취'] and
               '4대 운세 한눈에 보기' in page.inner_text('.grid-title') and '* 만세력·오행 기반 기본 풀이' in note, (tabs, grid))
+        lgeo = page.evaluate('''() => {
+            const r = s => document.querySelector(s).getBoundingClientRect();
+            const st = r('#pv-stage'), tb = r('#saju-tabs'), ac = r('.pv-actions'), rc = r('#report-reading');
+            const lcs = getComputedStyle(document.querySelector('.rc-line'));
+            const tabEls = Array.from(document.querySelectorAll('#saju-tabs .saju-tab'));
+            return { parent: document.querySelector('#saju-tabs').parentElement.id, stageBottom: st.bottom, tabsTop: tb.top, tabsBottom: tb.bottom, shareTop: ac.top, readingTop: rc.top,
+                     tabFs: Math.min(...tabEls.map(b => parseFloat(getComputedStyle(b).fontSize))), tabH: Math.min(...tabEls.map(b => b.getBoundingClientRect().height)),
+                     tabOverflow: Math.max(...tabEls.map(b => b.scrollWidth - b.clientWidth)), tabWrap: Math.max(...tabEls.map(b => b.getClientRects().length)),
+                     rcHeadline: parseFloat(getComputedStyle(document.querySelector('.rc-headline')).fontSize), rcLine: parseFloat(lcs.fontSize),
+                     rcLineLh: Math.round(parseFloat(lcs.lineHeight) / parseFloat(lcs.fontSize) * 100) / 100, rcLineColor: lcs.color,
+                     rcChip: parseFloat(getComputedStyle(document.querySelector('.rc-chip')).fontSize), note: parseFloat(getComputedStyle(document.querySelector('.reading-note')).fontSize),
+                     docW: document.documentElement.scrollWidth };
+        }''')
+        check('LIVE v2.1 5탭이 무대 바로 아래·공유 버튼 위 (tabsBottom < shareTop)',
+              lgeo['parent'] == 'pv-tabs-slot' and lgeo['stageBottom'] <= lgeo['tabsTop'] and lgeo['tabsBottom'] < lgeo['shareTop'] and lgeo['tabsBottom'] < lgeo['readingTop'], lgeo)
+        check('LIVE v2.1 탭 15px·높이≥44·줄바꿈 0 / 본문 ≥16px·한줄평 ≥22px·#2A231E / 넘침 0',
+              14.5 <= lgeo['tabFs'] <= 15.5 and lgeo['tabH'] >= 44 and lgeo['tabWrap'] == 1 and lgeo['tabOverflow'] <= 0 and
+              22 <= lgeo['rcHeadline'] <= 24 and 16 <= lgeo['rcLine'] <= 16.5 and lgeo['rcLineLh'] >= 1.7 and lgeo['rcLineColor'] == 'rgb(42, 35, 30)' and
+              lgeo['rcChip'] >= 13.5 and lgeo['note'] >= 13.5 and lgeo['docW'] <= 393, lgeo)
         page.click('#saju-tabs .saju-tab[data-tab="love"]'); page.wait_for_timeout(180)
         c = page.evaluate("() => ({tab: document.querySelector('#reading-card').dataset.tab, title: document.querySelector('#reading-card .rc-title').innerText, n: document.querySelectorAll('#reading-card .rc-line').length})")
         check('LIVE 연애운 탭 전환', c['tab'] == 'love' and '연애운' in c['title'] and c['n'] == 2, c)
@@ -171,7 +192,7 @@ def main():
         # PNG / GIF
         with page.expect_download(timeout=30000) as dl:
             page.click('#btn-save-png')
-        d = dl.value; png_path = str(OUT / 'preview_v2_live_card.png'); d.save_as(png_path)
+        d = dl.value; png_path = str(OUT / 'preview_v21_live_card.png'); d.save_as(png_path)
         check('LIVE PNG 카드 1080×1350', png_dims(png_path) == (1080, 1350) and os.path.getsize(png_path) > 30000, '%s %dKB' % (png_dims(png_path), os.path.getsize(png_path) // 1024))
         with page.expect_download(timeout=120000) as dl2:
             page.click('#btn-save-gif')
@@ -192,12 +213,12 @@ def main():
         page.evaluate('''() => { const p = window.__preview; p.setState({mode:'single', tint:'금', baseId:'base_horse_f', bgId:'bg_01', outfitId:'outfit_01', accId:'acc_06', locked:false, scoreAuto:true, score:p.state.autoScore, tab:'total', worry:null, chemiOpen:false, bubbleText:''}); document.querySelector('#toast').classList.remove('show'); }''')
         wait_stage(page)
         page.evaluate('window.scrollTo(0, 0)'); page.wait_for_timeout(400)
-        page.screenshot(path=str(OUT / 'preview_v2_live_mobile_top.png'))
-        check('LIVE preview_v2_live_mobile_top.png (786×1704)', png_dims(str(OUT / 'preview_v2_live_mobile_top.png')) == (786, 1704), png_dims(str(OUT / 'preview_v2_live_mobile_top.png')))
+        page.screenshot(path=str(OUT / 'preview_v21_live_mobile_top.png'))
+        check('LIVE preview_v21_live_mobile_top.png (786×1704)', png_dims(str(OUT / 'preview_v21_live_mobile_top.png')) == (786, 1704), png_dims(str(OUT / 'preview_v21_live_mobile_top.png')))
         page.evaluate('''() => { const t = document.querySelector('#saju-tabs'); window.scrollTo(0, t.getBoundingClientRect().top + window.scrollY - 14); }''')
         page.wait_for_timeout(350)
-        page.screenshot(path=str(OUT / 'preview_v2_live_mobile_saju.png'))
-        check('LIVE preview_v2_live_mobile_saju.png 저장', (OUT / 'preview_v2_live_mobile_saju.png').exists())
+        page.screenshot(path=str(OUT / 'preview_v21_live_mobile_saju.png'))
+        check('LIVE preview_v21_live_mobile_saju.png 저장', (OUT / 'preview_v21_live_mobile_saju.png').exists())
         check('LIVE 콘솔/페이지 에러 0건 · 4xx/5xx 없음', len(errors) == 0 and len(bad_resp) == 0, {'errors': errors[:3], 'bad': bad_resp[:3]})
         ctx.close()
 
@@ -216,9 +237,16 @@ def main():
         check('LIVE 1985 乙丑 → 청소띠 · 부족 오행 금', '청소띠' in dpage.inner_text('#saju-summary') and '부족 오행: 금' in dpage.inner_text('#saju-summary'))
         two = dpage.evaluate('''() => { const l = document.querySelector('.pv-left').getBoundingClientRect(); const r = document.querySelector('.pv-right').getBoundingClientRect(); return l.right <= r.left + 1 && Math.abs(l.top - r.top) < 40; }''')
         check('LIVE 데스크톱 2단 레이아웃', two)
+        dgeo = dpage.evaluate('''() => {
+            const tabs = document.querySelector('#saju-tabs'), tb = tabs.getBoundingClientRect(), card = document.querySelector('#reading-card').getBoundingClientRect();
+            return { parent: tabs.parentElement.id, count: document.querySelectorAll('#saju-tabs').length, tabsBottom: tb.bottom, cardTop: card.top,
+                     rcLine: parseFloat(getComputedStyle(document.querySelector('.rc-line')).fontSize) };
+        }''')
+        check('LIVE 데스크톱 5탭은 감정 카드 위 1개만(중복 없음) · 글씨 확대 유지',
+              dgeo['parent'] == 'report-reading' and dgeo['count'] == 1 and dgeo['tabsBottom'] <= dgeo['cardTop'] + 1 and dgeo['rcLine'] >= 16, dgeo)
         dpage.evaluate('window.scrollTo(0, 0)'); dpage.wait_for_timeout(400)
-        dpage.screenshot(path=str(OUT / 'preview_v2_live_desktop.png'))
-        check('LIVE preview_v2_live_desktop.png (1280×900)', png_dims(str(OUT / 'preview_v2_live_desktop.png')) == (1280, 900), png_dims(str(OUT / 'preview_v2_live_desktop.png')))
+        dpage.screenshot(path=str(OUT / 'preview_v21_live_desktop.png'))
+        check('LIVE preview_v21_live_desktop.png (1280×900)', png_dims(str(OUT / 'preview_v21_live_desktop.png')) == (1280, 900), png_dims(str(OUT / 'preview_v21_live_desktop.png')))
         check('LIVE 데스크톱 콘솔 에러 0건', len(derr) == 0, derr[:3])
         dctx.close()
         browser.close()

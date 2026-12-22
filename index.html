@@ -120,6 +120,9 @@
         </div>
         <p class="stage-hint" id="stage-hint">이미지를 누르면 이미지와 한마디를 공유합니다</p>
 
+        <!-- 5탭 자리: 모바일에서는 무대 바로 아래 · 공유 버튼 위 (데스크톱에서는 감정 카드 위로 이동) -->
+        <div class="pv-tabs-slot" id="pv-tabs-slot"></div>
+
         <div class="pv-actions">
           <button class="btn btn-primary pv-share" id="btn-share-img" type="button">이미지 · 한마디 공유</button>
           <button class="btn btn-outline" id="btn-save-png" type="button">PNG 저장</button>
@@ -146,7 +149,7 @@
           <!-- 만세력 요약 칩 1줄 -->
           <div class="saju-summary" id="saju-summary"></div>
 
-          <!-- 인기 사주 5탭 + 감정 카드 + 2×2 한눈에 -->
+          <!-- 인기 사주 5탭(데스크톱은 카드 위, 모바일은 무대 아래 슬롯으로 이동) + 감정 카드 + 2×2 한눈에 -->
           <section class="report-card" id="report-reading">
             <div class="saju-tabs" id="saju-tabs" role="tablist" aria-label="인기 사주 감정">
               <button type="button" class="saju-tab is-active" role="tab" data-tab="total" aria-selected="true">총운</button>
