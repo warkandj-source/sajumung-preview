@@ -293,8 +293,21 @@
     </div>
   </main>
 
-  <footer class="legal-footer">
+  <footer class="legal-footer" id="legal-footer">
     <p class="legal-notice">입력하신 생년월일시는 이 기기에서만 계산되며 서버로 전송·저장되지 않습니다. 전통 명리학 기반 참고·재미용 서비스입니다.</p>
+    <p class="legal-notice legal-refund-line"><b>열람 전 결제일로부터 7일 이내 전액 환불, 열람 후 제한, 환불 문의: warkandj@gmail.com</b></p>
+    <p class="biz-info" aria-label="사업자 정보">
+      <span class="biz-row"><b>배배마켓</b> · 대표 박희두 · 사업자등록번호 759-06-03310 · 통신판매업 신고번호 제2025-경기양주-0212호</span>
+      <span class="biz-row">경기도 양주시 회천남로 116, 203동 4층 402호(옥정동, 옥정중앙역 중흥S-클래스 센텀시티 3블록)</span>
+      <span class="biz-row">고객센터 010-3084-2575 · 이메일 warkandj@gmail.com</span>
+    </p>
+    <nav class="legal-links" aria-label="약관 및 정책">
+      <button type="button" class="link-btn" data-legal-open="terms">이용약관</button>
+      <span aria-hidden="true">·</span>
+      <button type="button" class="link-btn" data-legal-open="privacy">개인정보처리방침</button>
+      <span aria-hidden="true">·</span>
+      <button type="button" class="link-btn" data-legal-open="refund">환불·취소·청약철회 정책</button>
+    </nav>
     <p class="legal-copy">사주콘 (SAJUCON) · PRIVATE SAJU EDITION · 만세력 계산과 69장 에셋은 실제 서비스와 동일</p>
   </footer>
 </div>
@@ -343,6 +356,314 @@
   </div>
 </div>
 
+<!-- 정적 HTML. 기존 .pv-modal / .pv-modal-sheet 스타일(preview-premium.css)을 그대로 쓴다. -->
+<div class="pv-modal legal-modal" id="legal-modal-terms" hidden role="dialog" aria-modal="true" aria-labelledby="legal-modal-terms-title">
+  <div class="pv-modal-backdrop" data-legal-close="terms"></div>
+  <div class="pv-modal-sheet legal-modal-sheet" role="document">
+    <span class="pv-modal-badge">사주콘 (SAJUCON) · 변호사 검토 전 초안</span>
+    <h2 class="pv-modal-title" id="legal-modal-terms-title">이용약관</h2>
+    <div class="pv-modal-body">
+      <article class="legal-doc" id="legal-doc-terms">
+        <p class="legal-draft-mark">변호사 검토 전 초안 · 시행일: 2026년 ○월 ○일</p>
+
+        <h3>제1조 (목적)</h3>
+        <p>이 약관은 배배마켓(이하 “회사”)이 제공하는 사주콘(SAJUCON, 이하 “서비스”)의 이용 조건과 절차, 회사와 회원의 권리·의무 및 책임 사항을 정하는 것을 목적으로 합니다.</p>
+
+        <h3>제2조 (정의)</h3>
+        <ol>
+          <li>“서비스”란 회사가 웹사이트를 통해 제공하는 만세력 기반 사주·운세 참고 콘텐츠(무료 오늘의 운세, 유료 정밀 감정서, 캐릭터 꾸미기·공유 기능 등)를 말합니다.</li>
+          <li>“회원”이란 카카오 또는 구글 계정으로 로그인하여 서비스를 이용하는 자를 말합니다.</li>
+          <li>“유료 콘텐츠”란 회원이 별도로 결제하여 열람하는 고민별 정밀 감정서 등 디지털 콘텐츠를 말합니다.</li>
+          <li>“쿠폰”이란 출석 보상 등으로 지급되어 유료 콘텐츠 결제에 사용할 수 있는 무료 이용권을 말합니다.</li>
+        </ol>
+
+        <h3>제3조 (약관의 게시와 변경)</h3>
+        <ol>
+          <li>회사는 이 약관을 서비스 화면 하단에 게시합니다.</li>
+          <li>회사는 「전자상거래 등에서의 소비자보호에 관한 법률」 등 관련 법령을 위반하지 않는 범위에서 약관을 변경할 수 있습니다. 변경 시 시행일 7일 전부터 서비스 화면에 공지하며, 회원에게 불리한 변경은 30일 전부터 공지합니다.</li>
+          <li>회원은 변경된 약관에 동의하지 않을 경우 이용계약을 해지(탈퇴)할 수 있습니다.</li>
+        </ol>
+
+        <h3>제4조 (회원가입 및 계정)</h3>
+        <ol>
+          <li>회원가입은 카카오·구글 계정으로 소셜 로그인하여 이루어집니다. 회사는 소셜 로그인 제공자로부터 식별자와 닉네임만 전달받습니다.</li>
+          <li>계정은 본인만 사용할 수 있으며, 타인에게 양도·대여·공유하거나 타인의 기록에 접근할 수 없습니다.</li>
+          <li>무단 자동화, 크롤링, 비정상적인 요청 등 서비스 운영을 방해하는 행위는 금지합니다.</li>
+        </ol>
+
+        <h3>제5조 (서비스의 내용)</h3>
+        <ol>
+          <li>무료 서비스: 만세력 기반 오늘의 총운·한 줄·점수, 기본 소품 꾸미기, 캐릭터 무대와 공유 카드(개인정보 미포함) 등을 제공합니다.</li>
+          <li>유료 콘텐츠: 고민별 정밀 감정서(1회 결제)이며, 가격은 4,900원·6,900원·9,900원 중 해당 상품의 가격을 결제 화면에 표시합니다. 1단계에서 판매를 개시하는 상품은 「01 썸의 온도」 4,900원, 「07 번아웃의 쉼표」 4,900원, 「08 2027 정미년 정밀 감정서」 9,900원이고, 그 밖의 상품은 준비를 마친 뒤 별도로 공개합니다.</li>
+          <li>유료 콘텐츠는 결제 완료 후 즉시 회원의 계정에 연결되어 웹 화면에서 열람할 수 있으며, 로그인 후 “내 감정서 다시 보기”에서 다시 볼 수 있습니다.</li>
+          <li>유료 콘텐츠는 1회 결제 상품이며 자동 갱신이나 정기 결제가 아닙니다.</li>
+        </ol>
+
+        <h3>제6조 (서비스의 성격과 한계)</h3>
+        <ol>
+          <li>서비스는 전통 명리학(만세력)을 바탕으로 한 참고·재미용 콘텐츠이며, 의학적·법률적·재무적 진단이나 투자 판단의 근거가 될 수 없습니다.</li>
+          <li>회사는 미래를 단정하거나 특정한 결과를 보장하지 않습니다.</li>
+          <li>회원은 서비스의 결과를 참고 자료로만 활용하며, 중요한 결정은 본인의 판단과 책임으로 합니다.</li>
+        </ol>
+
+        <h3>제7조 (유료 콘텐츠의 가격과 결제)</h3>
+        <ol>
+          <li>유료 콘텐츠의 명칭·가격·제공 방식·환불 조건은 결제 화면을 호출하기 전에 표시합니다.</li>
+          <li>결제는 포트원(PortOne) V2 결제대행을 통한 KICC(이지페이) 신용카드 일반결제 또는 카카오페이 간편결제로 처리합니다. 회사는 회원의 카드번호 등 결제수단 정보를 수집·저장하지 않습니다.</li>
+          <li>결제가 완료되면 회사는 결제대행사가 알려 준 결제 식별번호로 결제 상태와 금액을 서버에서 다시 확인한 뒤 콘텐츠를 제공합니다.</li>
+          <li>가격이 변경된 경우 변경 이전에 결제를 마친 주문에는 변경 전 가격을 적용합니다.</li>
+        </ol>
+
+        <h3>제8조 (청약철회·환불 및 취소)</h3>
+        <ol>
+          <li>회원은 결제를 완료한 날부터 7일 이내에 청약철회를 요청하여 전액 환불받을 수 있습니다. 다만 유료 콘텐츠의 본문 열람을 시작한 경우에는 「전자상거래 등에서의 소비자보호에 관한 법률」 등 관련 법령에 따라 청약철회가 제한되며, 회사는 결제 화면을 호출하기 전에 그 사실을 고지하고 회원의 동의를 받습니다.</li>
+          <li>다음 각 호의 어느 하나에 해당하는 경우에는 열람 여부와 관계없이 전액 환불합니다.
+            <ul>
+              <li>유료 콘텐츠가 표시·광고한 내용과 다르거나 계약 내용과 다른 경우</li>
+              <li>중복 결제, 결제 오류, 시스템 장애로 콘텐츠를 열람할 수 없는 경우</li>
+            </ul>
+          </li>
+          <li>결제 진행 도중 취소하거나 결제에 실패한 경우 대금은 청구되지 않으며, 승인이 이루어진 경우에도 즉시 취소 처리합니다.</li>
+          <li>환불·취소 요청은 주문 번호·결제일·결제수단을 적어 이메일(warkandj@gmail.com)로 접수합니다. 회사는 확인 후 지체 없이 결제대행사에 결제 취소를 요청하며, 카드사 승인 취소에는 통상 3~7영업일(카드사별로 다를 수 있음)이 걸립니다.</li>
+          <li>세부 기준은 「환불·취소·청약철회 정책」에 따르며, 그 정책이 이 약관과 다르게 정한 경우에는 그 정책을 따릅니다.</li>
+        </ol>
+
+        <h3>제9조 (무료 쿠폰 및 출석 보상)</h3>
+        <ol>
+          <li>회원은 매일 한 번 봉인 함을 열어 출석할 수 있고, 7일 연속 출석과 30일 누적 출석을 달성하면 각각 계정당 한 장씩 4,900원권 쿠폰을 지급받습니다.</li>
+          <li>쿠폰은 발급일을 포함하여 30일 동안 유효하며, 4,900원 상품 한 건에만 사용할 수 있습니다. 잔액은 환급되지 않으며 다른 가격의 상품에는 적용되지 않습니다.</li>
+          <li>쿠폰은 사용 즉시 소진되며 현금으로 환불·전환하거나 타인에게 양도할 수 없습니다.</li>
+          <li>쿠폰으로 결제한 0원 주문은 실제 결제가 없으므로 환불 대상이 아니며, 콘텐츠를 열람하지 못한 경우 회사는 재열람 권한을 다시 부여합니다.</li>
+        </ol>
+
+        <h3>제10조 (회원의 의무)</h3>
+        <p>회원은 다음 행위를 하여서는 아니 됩니다.</p>
+        <ol>
+          <li>타인의 계정·개인정보를 도용하거나 타인의 감정서에 접근하는 행위</li>
+          <li>서비스의 정상 운영을 방해하거나 서버에 과도한 요청을 보내는 행위</li>
+          <li>무단으로 자동화 프로그램, 매크로, 크롤러를 이용하여 서비스에 접근하는 행위</li>
+          <li>서비스 콘텐츠를 무단으로 복제·전송·판매·변형하거나 상업적으로 이용하는 행위</li>
+          <li>타인을 사칭하거나 허위 정보를 입력하는 행위</li>
+        </ol>
+
+        <h3>제11조 (서비스의 변경·중단)</h3>
+        <ol>
+          <li>회사는 운영상·기술상 필요에 따라 서비스의 전부 또는 일부를 변경하거나 일시 중단할 수 있습니다.</li>
+          <li>서비스를 종료하는 경우 회사는 30일 전까지 공지하며, 이미 결제한 유료 콘텐츠를 열람할 수 없게 된 경우 관련 법령에 따라 환불합니다.</li>
+          <li>천재지변, 시스템 장애, 통신망 장애 등 회사의 통제를 벗어난 사유로 서비스가 중단된 경우 회사는 책임을 지지 않으나, 복구와 환불을 위해 노력합니다.</li>
+        </ol>
+
+        <h3>제12조 (지식재산권)</h3>
+        <p>서비스의 화면, 문장, 캐릭터 이미지, 만세력 계산 로직 등 일체의 콘텐츠에 대한 권리는 회사 또는 정당한 권리자에게 있습니다. 회원은 서비스를 개인적·비상업적 용도로만 이용할 수 있으며, 공유 카드와 티저 이미지의 공유 기능은 서비스가 정한 방식으로 이용할 수 있습니다.</p>
+
+        <h3>제13조 (계약의 해지 및 이용 제한)</h3>
+        <ol>
+          <li>회원은 언제든지 로그아웃하거나 회사에 탈퇴를 요청할 수 있습니다.</li>
+          <li>회원이 이 약관을 위반한 경우 회사는 사전 통지 후 이용을 제한하거나 계약을 해지할 수 있습니다. 다만 긴급한 경우에는 사후에 통지할 수 있습니다.</li>
+          <li>탈퇴 시 개인정보는 「개인정보처리방침」에 따라 파기합니다. 다만 관련 법령에 따라 보관해야 하는 기록은 해당 기간 동안 분리 보관합니다.</li>
+        </ol>
+
+        <h3>제14조 (책임의 제한)</h3>
+        <ol>
+          <li>회사는 회원의 귀책 사유로 인한 서비스 이용 장애에 대하여 책임을 지지 않습니다.</li>
+          <li>회사는 서비스가 제공하는 운세·사주 해석의 내용을 신뢰하여 행한 회원의 결정과 그 결과에 대하여 책임을 지지 않습니다. 다만 회사의 고의 또는 중대한 과실이 있는 경우에는 그러하지 아니합니다.</li>
+          <li>회사는 무료 서비스 이용과 관련하여 관련 법령에 특별한 규정이 없는 한 책임을 지지 않습니다.</li>
+        </ol>
+
+        <h3>제15조 (분쟁 해결 및 준거법)</h3>
+        <ol>
+          <li>이 약관 및 서비스 이용과 관련한 분쟁은 대한민국 법률을 준거법으로 합니다.</li>
+          <li>회사와 회원은 분쟁을 원만히 해결하기 위하여 성실히 협의하며, 협의가 이루어지지 않는 경우 소비자분쟁조정위원회의 조정을 신청하거나 관할 법원의 판단을 받을 수 있습니다.</li>
+          <li>회사의 사업장 소재지는 경기도 양주시 회천남로 116, 203동 4층 402호(옥정동)입니다.</li>
+        </ol>
+
+        <h3>부칙</h3>
+        <p>이 약관은 2026년 ○월 ○일부터 시행합니다.</p>
+        <p class="legal-draft-mark">변호사 검토 전 초안 — 정식 게시 전 법률 검토가 필요합니다.</p>
+      </article>
+    </div>
+    <div class="pv-modal-actions">
+      <button type="button" class="btn btn-ghost" data-legal-close="terms">닫기</button>
+    </div>
+  </div>
+</div>
+
+<div class="pv-modal legal-modal" id="legal-modal-privacy" hidden role="dialog" aria-modal="true" aria-labelledby="legal-modal-privacy-title">
+  <div class="pv-modal-backdrop" data-legal-close="privacy"></div>
+  <div class="pv-modal-sheet legal-modal-sheet" role="document">
+    <span class="pv-modal-badge">사주콘 (SAJUCON) · 변호사 검토 전 초안</span>
+    <h2 class="pv-modal-title" id="legal-modal-privacy-title">개인정보처리방침</h2>
+    <div class="pv-modal-body">
+      <article class="legal-doc" id="legal-doc-privacy">
+        <p class="legal-draft-mark">변호사 검토 전 초안 · 시행일: 2026년 ○월 ○일</p>
+
+        <h3>1. 총칙</h3>
+        <p>배배마켓(이하 “회사”)은 「개인정보 보호법」 등 관련 법령에 따라 이용자의 개인정보를 안전하게 처리합니다. 이 방침은 회사가 제공하는 사주콘(SAJUCON) 서비스에 적용됩니다.</p>
+
+        <h3>2. 개인정보의 처리 목적</h3>
+        <ol>
+          <li>카카오·구글 소셜 로그인을 통한 회원 식별과 로그인 유지</li>
+          <li>만세력 기반 오늘의 운세·정밀 감정서 생성과 재열람</li>
+          <li>출석 보상·쿠폰 발급과 사용 관리</li>
+          <li>유료 콘텐츠 주문·결제 상태 확인, 환불·고객 문의 응대</li>
+          <li>부정 이용 방지와 서비스 안정 운영</li>
+        </ol>
+
+        <h3>3. 처리하는 개인정보의 항목 및 수집 방법</h3>
+        <table class="legal-table">
+          <thead>
+            <tr><th>구분</th><th>항목</th><th>수집·생성 시점</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>로그인·회원 식별</td><td>소셜 로그인 식별자(카카오·구글), 닉네임(별명)</td><td>최초 로그인</td></tr>
+            <tr><td>명식 요약</td><td>chart_key(만세력 간지와 성별을 조합한 SHA-256 해시 값), 계산된 오행 2종, 오늘 점수, 상대 비교 상품 이용 시 선택한 상대 띠·성별</td><td>명식 계산·콘텐츠 요청 시</td></tr>
+            <tr><td>이용 기록</td><td>출석 일수, 보유 쿠폰, 주문 번호·상품·금액·결제 상태, 생성된 감정서</td><td>서비스 이용 과정</td></tr>
+            <tr><td>결제 정보</td><td>결제 식별번호, 결제수단 구분, 승인 금액·상태</td><td>결제 시(결제대행사 처리)</td></tr>
+            <tr><td>자동 수집</td><td>세션 쿠키(서버에는 해시만 저장)</td><td>로그인 유지 시</td></tr>
+          </tbody>
+        </table>
+
+        <h4>수집하지 않는 정보</h4>
+        <ul>
+          <li><b>생년월일시 원본은 브라우저에서만 계산하며 서버로 전송·저장하지 않고, 명식은 chart_key만 저장합니다.</b> 입력한 이름과 출생 시각 원본은 로그에도 남기지 않습니다.</li>
+          <li>계산된 점수·오행과 선택한 상대 띠·성별은 문장 조립에만 쓰며 별도의 입력 기록을 만들지 않습니다.</li>
+          <li>주민등록번호, 건강·신앙 등 민감정보는 요청하지 않으며 입력하지 마시기 바랍니다.</li>
+          <li>카드번호 등 결제수단 정보는 회사가 수집·저장하지 않으며, 결제대행사가 처리합니다.</li>
+        </ul>
+
+        <h3>4. 개인정보의 보유 및 이용 기간</h3>
+        <p>원칙적으로 회원 탈퇴 시까지 보관하고, 탈퇴 요청을 받으면 지체 없이 파기합니다. 다만 「전자상거래 등에서의 소비자보호에 관한 법률 시행령」 제6조에 따라 다음 기록은 해당 기간 동안 분리 보관합니다.</p>
+        <ul>
+          <li>계약 또는 청약철회 등에 관한 기록: 5년</li>
+          <li>대금 결제 및 콘텐츠 공급에 관한 기록: 5년</li>
+          <li>소비자 불만 또는 분쟁 처리에 관한 기록: 3년</li>
+          <li>표시·광고에 관한 기록: 6개월</li>
+        </ul>
+
+        <h3>5. 개인정보의 제3자 제공</h3>
+        <p>회사는 원칙적으로 이용자의 개인정보를 제3자에게 제공하지 않습니다. 다만 법령에 따라 수사기관 등이 적법한 절차로 요청하는 경우에는 예외로 합니다.</p>
+
+        <h3>6. 개인정보 처리의 위탁</h3>
+        <p>회사는 원활한 서비스 제공을 위해 아래와 같이 개인정보 처리 업무를 위탁합니다. 위탁 계약 시 관련 법령에 따른 안전성 확보 조치를 요구하고 관리·감독합니다.</p>
+        <ul>
+          <li>포트원(PortOne) — 결제 요청·승인·취소 대행</li>
+          <li>KICC(한국정보통신) 이지페이 — 신용카드 결제 처리</li>
+          <li>카카오페이 — 카카오페이 간편결제 처리</li>
+          <li>카카오, 구글 — 소셜 로그인 인증</li>
+          <li>서비스 서버·호스팅 사업자 — 데이터 저장·운영 [계약 확정 후 기재]</li>
+        </ul>
+
+        <h3>7. 정보주체의 권리·의무 및 행사 방법</h3>
+        <p>이용자는 언제든지 자신의 개인정보에 대한 열람·정정·삭제·처리정지를 요청할 수 있으며, 서비스 화면 또는 이메일(warkandj@gmail.com)로 요청할 수 있습니다. 회사는 요청을 받은 경우 지체 없이 조치합니다. 이용자는 계정 탈퇴로 동의를 철회할 수 있습니다.</p>
+
+        <h3>8. 개인정보의 파기 절차 및 방법</h3>
+        <p>파기 사유가 발생한 개인정보는 지체 없이 파기합니다. 전자적 파일은 복구할 수 없는 방법으로 삭제하고, 종이 문서는 분쇄합니다. 관련 법령에 따라 보관하는 기록은 별도로 분리 보관한 뒤 기간이 끝나면 파기합니다.</p>
+
+        <h3>9. 안전성 확보 조치</h3>
+        <ul>
+          <li>전 구간 HTTPS(SSL/TLS) 암호화 통신</li>
+          <li>세션 쿠키는 HttpOnly·Secure·SameSite=Lax로 설정하고, 서버에는 세션 토큰의 해시만 저장하며 유효기간은 최대 30일</li>
+          <li>생년월일시·이름 원본은 서버로 전송하지 않으며, 요청 본문과 입력값을 로그에 남기지 않음</li>
+          <li>개인정보 처리 시스템에 대한 접근 권한 최소화와 정기 점검</li>
+        </ul>
+
+        <h3>10. 쿠키 및 세션</h3>
+        <p>서비스는 로그인 상태 유지를 위해 세션 쿠키를 사용합니다. 세션 유효기간은 최대 30일이며, 로그아웃하거나 만료되면 폐기합니다. 서비스는 맞춤형 광고를 위한 제3자 쿠키를 사용하지 않습니다. 브라우저 설정에서 쿠키 저장을 거부할 수 있으나, 이 경우 로그인 기능 이용이 제한됩니다.</p>
+
+        <h3>11. 만 14세 미만 아동 및 19세 이상 콘텐츠</h3>
+        <p>서비스는 만 14세 미만 아동을 대상으로 하지 않으며, 아동의 개인정보를 의도적으로 수집하지 않습니다. 성인 전용 콘텐츠(19+)는 만 19세 이상만 열람·결제할 수 있고, 연령 확인은 해당 화면에서만 사용하며 서버에 저장하지 않습니다.</p>
+
+        <h3>12. 개인정보 보호책임자</h3>
+        <ul>
+          <li>성명: 박희두 (대표)</li>
+          <li>연락처: warkandj@gmail.com · 전화: 010-3084-2575</li>
+          <li>문의: warkandj@gmail.com</li>
+        </ul>
+
+        <h3>13. 권익침해 구제방법</h3>
+        <p>이용자는 개인정보 침해에 대한 신고·상담을 아래 기관에 문의할 수 있습니다.</p>
+        <ul>
+          <li>개인정보분쟁조정위원회: 1833-6972 (www.kopico.go.kr)</li>
+          <li>개인정보보호위원회: 02-2100-2490 (www.pipc.go.kr)</li>
+          <li>한국인터넷진흥원 개인정보침해신고센터: 118 (privacy.kisa.or.kr)</li>
+        </ul>
+
+        <h3>14. 고지 의무 및 시행일</h3>
+        <p>이 방침의 내용이 변경되는 경우 서비스 화면에 공지합니다. 이 방침은 2026년 ○월 ○일부터 시행합니다.</p>
+        <p class="legal-draft-mark">변호사 검토 전 초안 — 정식 게시 전 법률 검토가 필요합니다.</p>
+      </article>
+    </div>
+    <div class="pv-modal-actions">
+      <button type="button" class="btn btn-ghost" data-legal-close="privacy">닫기</button>
+    </div>
+  </div>
+</div>
+
+<div class="pv-modal legal-modal" id="legal-modal-refund" hidden role="dialog" aria-modal="true" aria-labelledby="legal-modal-refund-title">
+  <div class="pv-modal-backdrop" data-legal-close="refund"></div>
+  <div class="pv-modal-sheet legal-modal-sheet" role="document">
+    <span class="pv-modal-badge">사주콘 (SAJUCON) · 변호사 검토 전 초안</span>
+    <h2 class="pv-modal-title" id="legal-modal-refund-title">환불·취소·청약철회 정책</h2>
+    <div class="pv-modal-body">
+      <article class="legal-doc" id="legal-doc-refund">
+        <p class="legal-draft-mark">변호사 검토 전 초안 · 시행일: 2026년 ○월 ○일</p>
+        <p class="legal-summary"><b>열람 전 결제일로부터 7일 이내 전액 환불, 열람 후 제한, 환불 문의: warkandj@gmail.com</b></p>
+
+        <h3>1. 적용 범위</h3>
+        <p>이 정책은 배배마켓이 사주콘(SAJUCON)에서 판매하는 유료 디지털 콘텐츠(고민별 정밀 감정서 · 1회 결제 · 4,900원·6,900원·9,900원)의 청약철회·환불·취소에 적용됩니다. 무료로 제공되는 오늘의 총운과 기본 소품 꾸미기는 환불 대상이 아닙니다.</p>
+
+        <h3>2. 환불·청약철회·취소 기준</h3>
+        <table class="legal-table">
+          <thead>
+            <tr><th>구분</th><th>기준</th><th>결과</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>열람 전</td><td>결제일로부터 7일 이내</td><td>청약철회 · 전액 환불</td></tr>
+            <tr><td>열람 후</td><td>콘텐츠 본문 열람을 시작한 경우</td><td>청약철회 제한(결제 전 고지·동의)</td></tr>
+            <tr><td>콘텐츠 하자</td><td>표시·광고 내용과 다르거나 계약 내용과 다른 경우</td><td>열람 여부와 관계없이 전액 환불</td></tr>
+            <tr><td>결제 오류</td><td>중복 결제·금액 오류·시스템 장애로 열람할 수 없는 경우</td><td>전액 환불</td></tr>
+            <tr><td>결제 실패·진행 중 취소</td><td>결제 승인 전 취소 또는 결제 실패</td><td>청구 없음 · 승인되었으면 즉시 취소</td></tr>
+          </tbody>
+        </table>
+
+        <h3>3. 청약철회 제한의 고지와 동의</h3>
+        <p>회사는 결제 화면을 호출하기 전에 “열람 전 결제일로부터 7일 이내 전액 환불, 열람 후 제한, 환불 문의: warkandj@gmail.com”을 표시하고, 콘텐츠 본문을 여는 순간 공급이 시작되어 청약철회가 제한된다는 점에 동의를 받습니다. 동의하지 않으면 결제를 진행하지 않을 수 있습니다. 회사가 제한 사실을 고지하지 않았거나 동의를 받지 않은 경우에는 청약철회를 제한하지 않습니다.</p>
+
+        <h3>4. 환불·취소 요청 방법과 처리 기간</h3>
+        <ol>
+          <li><b>접수</b> — 이메일 warkandj@gmail.com (제목 예: “환불 요청 — 주문번호”). 주문 번호, 결제일, 결제수단, 사유를 적어 주세요.</li>
+          <li><b>확인</b> — 회사는 결제대행사(포트원 V2 → KICC 이지페이 · 카카오페이)의 결제 내역과 주문 정보를 대조해 환불 사유를 확인합니다.</li>
+          <li><b>취소</b> — 확인이 끝나면 지체 없이 결제대행사에 결제 취소를 요청합니다.</li>
+          <li><b>반영</b> — 카드사 취소 반영까지 통상 영업일 기준 3~7일이 걸리며, 카드사·결제수단에 따라 달라질 수 있습니다. 취소 결과는 이메일로 안내합니다.</li>
+        </ol>
+
+        <h3>5. 무료 쿠폰·0원 주문</h3>
+        <ul>
+          <li>출석 보상으로 지급되는 4,900원권 쿠폰은 사용 즉시 소진되며 현금 환불·재발급·양도가 되지 않습니다.</li>
+          <li>쿠폰을 사용한 0원 주문은 실제 대금이 청구되지 않아 환불 대상이 아니며, 콘텐츠를 열람하지 못한 경우 계정에 다시 열람 권한을 부여합니다.</li>
+          <li>열람 전 전액 환불로 주문이 취소된 경우, 사용한 쿠폰은 남은 유효기간 안에서 다시 사용할 수 있도록 복원합니다.</li>
+        </ul>
+
+        <h3>6. 성인 전용 콘텐츠(19+)</h3>
+        <p>만 19세 이상 확인을 거쳐 결제·열람하는 성인 전용 감정서에도 같은 환불 기준을 적용합니다. 연령 확인을 하지 못한 경우 결제할 수 없습니다.</p>
+
+        <h3>7. 분쟁 해결</h3>
+        <p>환불·취소에 관한 분쟁은 회사와 성실히 협의하며, 협의가 이루어지지 않으면 소비자분쟁조정위원회의 조정을 신청하거나 관할 법원의 판단을 받을 수 있습니다. 소비자상담: warkandj@gmail.com</p>
+
+        <h3>8. 결제 전 고지 문구(결제 화면 예시)</h3>
+        <p>“결제 전 확인 — 상품명(상품별 표시) · 가격 표시 금액(1회 결제, 자동 갱신 없음) · 결제 즉시 열람. 본문을 열람한 후에는 청약철회가 제한됩니다. 열람 전에는 결제일로부터 7일 이내 전액 환불 가능. 환불 문의: warkandj@gmail.com”</p>
+
+        <h3>9. 시행일</h3>
+        <p>이 정책은 2026년 ○월 ○일부터 시행합니다.</p>
+        <p class="legal-draft-mark">변호사 검토 전 초안 — 정식 게시 전 법률 검토가 필요합니다.</p>
+      </article>
+    </div>
+    <div class="pv-modal-actions">
+      <button type="button" class="btn btn-ghost" data-legal-close="refund">닫기</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="vendor/lunar.js"></script>
@@ -357,5 +678,85 @@
 <script src="js/preview-card.js"></script>
 <script src="js/preview-premium.js"></script>
 <script src="js/preview.js"></script>
+<style id="legal-snippet-css">
+/* 정식 사업자 정보 푸터 + 법적 고지 모달 (PG 심사용). 기존 변수·.pv-modal 스타일 재사용 */
+.legal-refund-line { color: var(--ink-2); }
+.biz-info {
+  margin: 10px auto 8px;
+  max-width: 560px;
+  font-size: 10.5px;
+  line-height: 1.75;
+  color: var(--ink-3);
+  word-break: keep-all;
+}
+.biz-info b { font-weight: 700; color: var(--ink-2); }
+.biz-info .biz-row { display: block; }
+.legal-links { flex-wrap: wrap; }
+.legal-links .link-btn { font-size: 11.5px; }
+
+.legal-modal { z-index: 95; }
+.legal-modal-sheet { width: min(100%, 540px); }
+.pv-modal-body { margin-top: 4px; }
+.legal-doc { font-size: 13px; line-height: 1.75; color: #2A231E; word-break: keep-all; }
+.legal-doc h3 { margin: 16px 0 4px; font-family: var(--font-serif); font-size: 15px; font-weight: 700; line-height: 1.4; color: var(--ink); }
+.legal-doc h4 { margin: 12px 0 2px; font-size: 13.5px; font-weight: 700; color: var(--ink); }
+.legal-doc p { margin: 0 0 6px; }
+.legal-doc ol, .legal-doc ul { margin: 0 0 8px; padding-left: 18px; }
+.legal-doc li { margin-bottom: 3px; }
+.legal-doc .legal-draft-mark {
+  margin: 0 0 10px; padding: 6px 9px;
+  background: #FBF6EC; border: 1px dashed rgba(184, 149, 90, 0.55); border-radius: 4px;
+  font-size: 11px; font-weight: 700; color: var(--gold);
+}
+.legal-doc .legal-summary {
+  margin: 0 0 12px; padding: 10px 12px;
+  background: #FBF6EC; border: 1px solid rgba(184, 149, 90, 0.5); border-radius: 4px;
+  font-size: 13px; line-height: 1.65; color: var(--seal);
+}
+.legal-doc table.legal-table { width: 100%; border-collapse: collapse; margin: 6px 0 10px; font-size: 12px; }
+.legal-doc table.legal-table th,
+.legal-doc table.legal-table td { border: 1px solid var(--line); padding: 6px 7px; text-align: left; vertical-align: top; }
+.legal-doc table.legal-table th { background: #F8F4EB; font-weight: 700; }
+</style>
+
+<script id="legal-snippet-js">
+(function () {
+  var LEGAL_MODALS = {
+    terms: '#legal-modal-terms',
+    privacy: '#legal-modal-privacy',
+    refund: '#legal-modal-refund'
+  };
+  function legalOpen(kind) {
+    var sel = LEGAL_MODALS[kind]; if (!sel) return;
+    var m = document.querySelector(sel); if (!m) return;
+    m.hidden = false;
+    var sheet = m.querySelector('.pv-modal-sheet');
+    if (sheet) sheet.scrollTop = 0;
+  }
+  function legalClose(kind) {
+    var sel = LEGAL_MODALS[kind]; if (!sel) return;
+    var m = document.querySelector(sel); if (m) m.hidden = true;
+  }
+  function legalOpenKind() {
+    for (var k in LEGAL_MODALS) {
+      var m = document.querySelector(LEGAL_MODALS[k]);
+      if (m && !m.hidden) return k;
+    }
+    return null;
+  }
+  document.addEventListener('click', function (ev) {
+    var t = ev.target; if (!t || !t.closest) return;
+    var op = t.closest('[data-legal-open]');
+    if (op) { ev.preventDefault(); legalOpen(op.getAttribute('data-legal-open')); return; }
+    var cl = t.closest('[data-legal-close]');
+    if (cl) { ev.preventDefault(); legalClose(cl.getAttribute('data-legal-close')); }
+  });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key !== 'Escape') return;
+    var k = legalOpenKind();
+    if (k) legalClose(k);
+  });
+})();
+</script>
 </body>
 </html>
