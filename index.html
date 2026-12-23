@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/stage.css">
 <link rel="stylesheet" href="css/preview.css">
+<link rel="stylesheet" href="css/preview-premium.css">
 </head>
 <body>
 
@@ -177,6 +178,16 @@
             <div class="worry-answer" id="worry-answer" hidden></div>
           </section>
 
+          <!-- 고민형 정밀 감정서 상품 라인업 (유료 · 프리뷰 데모) -->
+          <section class="report-card premium-section" id="premium-section" aria-labelledby="premium-title">
+            <div class="sec-kicker">PREMIUM APPRAISAL · 고민형 정밀 감정서</div>
+            <h2 class="sec-title" id="premium-title">그 고민, 한 권의 감정서로</h2>
+            <p class="sec-desc">무료 감정서 너머의 깊은 문장 — 고민별로 골라 보세요. 첫 줄까지는 무료로 열려 있고, 본문은 유료 정밀 감정서에서 열립니다.</p>
+            <div class="premium-grid" id="premium-grid" role="list"></div>
+            <div class="premium-detail" id="premium-detail" hidden></div>
+            <p class="premium-note">* 프리뷰 에디션: 결제는 아직 연결되지 않았습니다. 실제 서비스에서는 결제 후 카카오 채널·알림톡으로 감정서가 발송됩니다.</p>
+          </section>
+
           <!-- 당신을 채우는 기운의 소품 (해당되는 것만 ≤3개) -->
           <section class="report-card" id="lucky-section">
             <div class="sec-kicker">LUCKY OBJECTS</div>
@@ -288,6 +299,50 @@
   </footer>
 </div>
 
+<!-- ===================== 19+ 연령 확인 모달 ===================== -->
+<div class="pv-modal" id="age-modal" hidden role="dialog" aria-modal="true" aria-labelledby="age-modal-title">
+  <div class="pv-modal-backdrop" data-modal-close="age"></div>
+  <div class="pv-modal-sheet pv-age-sheet" role="document">
+    <span class="pv-modal-badge pv-badge-19">19+</span>
+    <h3 class="pv-modal-title" id="age-modal-title">성인 전용 감정서입니다</h3>
+    <p class="pv-modal-text">「속궁합 지도」는 <b>만 19세 이상</b>만 열람할 수 있습니다. 오행·일주·십신에 기반한 <b>성향·표현·리듬·소통·배려</b> 중심의 해설이며, 선정적이거나 노골적인 묘사는 담지 않습니다.</p>
+    <p class="pv-modal-small">결제 전에도 연령 확인을 거칩니다. 확인 상태는 이 브라우저의 현재 화면에서만 유지되며 저장되지 않습니다.</p>
+    <div class="pv-modal-actions">
+      <button type="button" class="btn btn-primary" id="btn-age-confirm">만 19세 이상입니다 · 열람하기</button>
+      <button type="button" class="btn btn-ghost" id="btn-age-cancel">만 19세 미만 · 닫기</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== 결제(데모 · 준비 중) 모달 ===================== -->
+<div class="pv-modal" id="pay-modal" hidden role="dialog" aria-modal="true" aria-labelledby="pay-modal-name">
+  <div class="pv-modal-backdrop" data-modal-close="pay"></div>
+  <div class="pv-modal-sheet" role="document" id="pay-modal-sheet">
+    <span class="pv-modal-badge">결제 준비 중 · DEMO</span>
+    <h3 class="pv-modal-title" id="pay-modal-name"></h3>
+    <p class="pv-modal-price" id="pay-modal-price"></p>
+    <ul class="pv-modal-list" id="pay-modal-list"></ul>
+    <p class="pv-modal-text" id="pay-modal-text"></p>
+    <div class="pv-modal-actions">
+      <button type="button" class="btn btn-primary" id="btn-pay-share">티저 카드 공유</button>
+      <button type="button" class="btn btn-ghost" id="btn-pay-close">닫기</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== 공유 티저 카드 모달 ===================== -->
+<div class="pv-modal" id="teaser-modal" hidden role="dialog" aria-modal="true" aria-labelledby="teaser-title">
+  <div class="pv-modal-backdrop" data-modal-close="teaser"></div>
+  <div class="pv-modal-sheet pv-teaser-sheet" role="document">
+    <div class="teaser-card" id="teaser-card"></div>
+    <p class="pv-modal-small">티저 카드에는 감정서 본문과 개인정보(이름·생년월일)가 담기지 않습니다.</p>
+    <div class="pv-modal-actions">
+      <button type="button" class="btn btn-primary" id="btn-teaser-share">티저 문구 공유하기</button>
+      <button type="button" class="btn btn-ghost" id="btn-teaser-close">닫기</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="vendor/lunar.js"></script>
@@ -300,6 +355,7 @@
 <script src="js/preview-util.js"></script>
 <script src="js/preview-reading.js"></script>
 <script src="js/preview-card.js"></script>
+<script src="js/preview-premium.js"></script>
 <script src="js/preview.js"></script>
 </body>
 </html>

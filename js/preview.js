@@ -36,7 +36,9 @@
     tab: 'total', worry: null, chemiOpen: false,
     bubbleText: '',
     giftDays: 0, giftLastDate: '',
-    reading: null
+    reading: null,
+    premium: null, premiumTab: 0, premiumTeaser: null, premiumData: null,
+    ageVerified: false
   };
 
   /* =========================================================
@@ -335,6 +337,7 @@
     state.tab = 'total';
     state.worry = null;
     state.bubbleText = '';
+    state.premium = null; state.premiumTab = 0; state.premiumTeaser = null; state.premiumData = null;
     var bi = $('#bubble-input'); if (bi) bi.value = '';
 
     syncControls();
@@ -681,6 +684,289 @@
     }
   }
 
+  /* =========================================================
+     고민형 정밀 감정서 (유료 라인업 · 프리뷰 데모)
+     상품 그리드 → 상세(첫 줄 공개 + 블러 본문 + 맛보기 말풍선)
+     → 19+ 연령 확인 모달 → 데모 결제 모달 → 공유 티저 카드(본문 비노출)
+     ========================================================= */
+  var modalNext = null;
+
+  function openModal(sel) { var m = $(sel); if (m) m.hidden = false; }
+  function closeModal(sel) { var m = $(sel); if (m) m.hidden = true; }
+
+  function premiumBadgesHTML(p) {
+    var b = '';
+    if (p.adult) b += '<span class="pc-badge is-19">19+</span>';
+    if (p.badge === '인기') b += '<span class="pc-badge is-hot">인기</span>';
+    else if (p.badge === '신규') b += '<span class="pc-badge is-new">신규</span>';
+    return b;
+  }
+
+  function renderPremiumGrid() {
+    var grid = $('#premium-grid');
+    if (!grid || !window.PreviewPremium) return;
+    grid.innerHTML = PreviewPremium.PRODUCTS.map(function (p) {
+      var on = state.premium === p.id;
+      return '<button type="button" class="premium-card' + (p.adult ? ' is-adult' : '') + (on ? ' is-active' : '') + '" role="listitem" data-premium="' + p.id + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
+        '<span class="pc-top"><span class="pc-seal" aria-hidden="true">' + p.hanja + '</span><span class="pc-badges">' + premiumBadgesHTML(p) + '</span></span>' +
+        '<span class="pc-name">' + esc(p.name) + '</span>' +
+        '<span class="pc-line">' + esc(p.oneLiner) + '</span>' +
+        '<span class="pc-foot"><span class="pc-price">' + PreviewPremium.won(p.price) + '</span><span class="pc-more">' + (on ? '보는 중' : '자세히 →') + '</span></span></button>';
+    }).join('');
+  }
+
+  function premiumMonthsHTML(rows) {
+    return '<div class="pr-months" aria-label="2027 정미년 12절월">' + rows.map(function (r) {
+      return '<div class="pr-month tone-' + esc(r.tone) + '" data-month="' + esc(r.label) + '">' +
+        '<span class="pr-month-label">' + esc(r.label) + '</span>' +
+        '<span class="pr-month-range">' + esc(r.range) + ' · ' + esc(r.siShen) + '</span>' +
+        '<span class="pr-month-tone">' + esc(r.toneLabel) + '</span></div>';
+    }).join('') + '</div>';
+  }
+
+  function renderPremium() {
+    renderPremiumGrid();
+    var detail = $('#premium-detail');
+    if (!detail) return;
+    if (!state.premium || !state.chart || !window.PreviewPremium) {
+      detail.hidden = true; detail.innerHTML = ''; state.premiumData = null; return;
+    }
+    var product = PreviewPremium.get(state.premium);
+    if (!product) { state.premium = null; detail.hidden = true; detail.innerHTML = ''; state.premiumData = null; return; }
+    var data = PreviewPremium.build(state.chart, state.premium, {
+      partnerZodiac: state.partnerZodiac, partnerSex: state.partnerSex, partnerTint: state.partnerTint
+    });
+    if (!data) return;
+    state.premiumData = data;
+    var tabIdx = Math.max(0, Math.min(state.premiumTab || 0, data.tabs.length - 1));
+    state.premiumTab = tabIdx;
+    var t = data.tabs[tabIdx];
+
+    var html = '';
+    html += '<div class="pd-head">' +
+      '<span class="pd-seal" aria-hidden="true">' + product.hanja + '</span>' +
+      '<div class="pd-titles"><div class="pd-kicker">' + esc(product.worry) + ' · 정밀 감정서 ' + premiumBadgesHTML(product) + '</div>' +
+      '<h3 class="pd-title">' + esc(product.name) + '</h3></div>' +
+      '<button type="button" class="pd-close" id="btn-premium-close">닫기</button></div>';
+    html += '<p class="pd-desc">' + esc(product.desc) + '</p>';
+    html += '<div class="pd-meta-row"><span class="pd-price">' + PreviewPremium.won(product.price) + '</span>' +
+      '<span class="pd-tier">' + esc(product.tier) + '</span>' +
+      '<span class="pd-tier">' + data.tabs.length + '개 장</span></div>';
+    html += '<div class="pd-inputs">' + data.inputs.map(function (c) { return '<span class="pd-chip">' + esc(c) + '</span>'; }).join('') + '</div>';
+
+    if (product.partner) {
+      var zOpts = PreviewUtil.ANIMAL_ORDER.map(function (code) {
+        return '<option value="' + code + '"' + (code === state.partnerZodiac ? ' selected' : '') + '>' + PreviewUtil.ANIMAL_KO[code] + '띠</option>';
+      }).join('');
+      html += '<div class="pd-partner">' +
+        '<label>상대 띠<select data-premium-partner="zodiac" aria-label="상대 띠">' + zOpts + '</select></label>' +
+        '<label>상대 성별<select data-premium-partner="sex" aria-label="상대 성별">' +
+          '<option value="f"' + (state.partnerSex === 'f' ? ' selected' : '') + '>여</option>' +
+          '<option value="m"' + (state.partnerSex === 'm' ? ' selected' : '') + '>남</option></select></label>' +
+        '</div>';
+    }
+    if (product.adult) {
+      html += '<div class="pd-adult-note"><span class="pd-adult-19">19+</span><span><b>성인 전용 · 만 19세 이상 확인 완료.</b> 오행·일주·십신에 기반한 성향·표현·리듬·소통·배려 중심의 해설이며, 선정적·노골적 묘사는 담지 않습니다.</span></div>';
+    }
+
+    html += '<div class="pd-tabs" role="tablist" aria-label="' + esc(product.name) + ' 감정서 장">' +
+      data.tabs.map(function (x, i) {
+        return '<button type="button" class="pr-tab' + (i === tabIdx ? ' is-active' : '') + '" role="tab" data-pr-tab="' + i + '" aria-selected="' + (i === tabIdx ? 'true' : 'false') + '">' + esc(x.tab) + '</button>';
+      }).join('') + '</div>';
+
+    html += '<div class="pr-card" id="pr-card" data-pr-tab="' + tabIdx + '" data-locked="1" role="tabpanel">' +
+      '<div class="pr-head"><span class="pr-seal" aria-hidden="true">' + t.hanja + '</span>' +
+        '<div class="pr-titles"><span class="pr-kicker">고민형 정밀 감정서 · ' + (tabIdx + 1) + ' / ' + data.tabs.length + '</span>' +
+        '<h4 class="pr-title">' + esc(t.tab) + '</h4></div>' +
+        '<div class="pr-score"><b>' + t.score + '</b><span>점</span><span class="pr-grade">' + esc(t.grade) + '</span></div></div>' +
+      '<h5 class="pr-headline">' + esc(t.headline) + '</h5>' +
+      '<span class="pr-first-label">첫 줄 무료 공개</span>' +
+      '<p class="pr-first">' + esc(t.firstLine) + '</p>' +
+      '<div class="pr-lock-head"><span aria-hidden="true">🔒</span>본문 ' + t.body.length + '문단은 정밀 감정서 본문에서</div>' +
+      '<div class="pr-blur-zone" role="button" tabindex="0" data-pr-lock="' + tabIdx + '" aria-label="잠긴 본문 맛보기 보기 — 누르면 궁금증 유발 문장이 열립니다">' +
+        '<div class="pr-blur-text" aria-hidden="true">' + t.body.map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('') + '</div>' +
+        '<span class="pr-blur-veil"><span>잠긴 본문 · 누르면 맛보기</span></span>' +
+      '</div>';
+    if (state.premiumTeaser === tabIdx) {
+      html += '<div class="pr-teaser" role="status"><b>맛보기 말풍선</b>' + esc(t.teaser) + '</div>';
+    }
+    if (t.months && t.months.length) html += premiumMonthsHTML(t.months);
+    html += '</div>';
+
+    html += '<div class="pd-actions">' +
+      '<button type="button" class="btn btn-primary" id="btn-premium-buy" data-pr-buy="' + product.id + '">결제하고 전체 보기 · ' + PreviewPremium.won(product.price) + '</button>' +
+      '<button type="button" class="btn btn-outline" id="btn-premium-share">티저 카드</button></div>';
+    html += '<p class="pd-footnote">* 프리뷰 데모: 실제 결제는 연결되지 않았습니다. 실서비스에서는 결제 후 카카오 채널·알림톡으로 본문이 발송되며, 외부 공유에는 티저 카드만 담깁니다.</p>';
+
+    detail.className = 'premium-detail' + (product.adult ? ' is-adult' : '');
+    detail.innerHTML = html;
+    detail.hidden = false;
+  }
+
+  function scrollToPremiumDetail() {
+    var d = $('#premium-detail');
+    if (d && d.scrollIntoView) { try { d.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) { /* ignore */ } }
+  }
+
+  function openPremium(id) {
+    var p = PreviewPremium.get(id);
+    if (!p) return;
+    if (p.adult && !state.ageVerified) {
+      modalNext = function () {
+        state.premium = id; state.premiumTab = 0; state.premiumTeaser = null;
+        renderPremium(); scrollToPremiumDetail();
+        toast('만 19세 이상 확인 완료 · 「' + p.name + '」을 열었어요');
+      };
+      openModal('#age-modal');
+      return;
+    }
+    if (state.premium === id) { state.premium = null; state.premiumTeaser = null; renderPremium(); return; }
+    state.premium = id; state.premiumTab = 0; state.premiumTeaser = null;
+    renderPremium(); scrollToPremiumDetail();
+  }
+
+  function confirmAge() {
+    state.ageVerified = true;
+    closeModal('#age-modal');
+    var next = modalNext; modalNext = null;
+    if (typeof next === 'function') next();
+  }
+  function cancelAge() {
+    modalNext = null;
+    closeModal('#age-modal');
+    toast('만 19세 이상 확인 후 열람할 수 있어요');
+  }
+
+  function requestBuy() {
+    var p = PreviewPremium.get(state.premium);
+    if (!p || !state.premiumData) return;
+    if (p.adult && !state.ageVerified) {
+      modalNext = requestBuy;
+      openModal('#age-modal');
+      return;
+    }
+    var data = state.premiumData;
+    $('#pay-modal-name').textContent = p.name + (p.adult ? ' · 19+' : '');
+    $('#pay-modal-price').textContent = PreviewPremium.won(p.price) + ' · 1회 결제(데모)';
+    var items = (data.includes || []).slice();
+    if (p.adult) items.push('성인 전용(19+) — 만 19세 이상 확인 완료');
+    $('#pay-modal-list').innerHTML = items.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('');
+    $('#pay-modal-text').innerHTML = '현재는 <b>프리뷰 에디션</b>이라 결제가 연결되지 않았습니다. 실서비스에서는 카카오페이·토스페이로 결제한 뒤 카카오 채널·알림톡으로 감정서를 보내 드립니다.';
+    openModal('#pay-modal');
+  }
+
+  function teaserCardHTML(data) {
+    var p = PreviewPremium.get(data.id);
+    var c = PreviewPremium.teaserCard(p, state.chart);
+    return '<span class="tc-badge' + (p.adult ? ' is-19' : '') + '">' + esc(p.adult ? '19+' : (p.badge || 'PREMIUM')) + '</span>' +
+      '<div class="tc-brand">' + esc(c.brand) + '</div>' +
+      '<div class="tc-edition">' + esc(c.edition) + '</div>' +
+      '<div class="tc-seal" aria-hidden="true">' + c.seal + '</div>' +
+      '<div class="tc-worry">' + esc(c.worry) + '</div>' +
+      '<h3 class="tc-title" id="teaser-title">' + esc(c.title) + '</h3>' +
+      '<p class="tc-line">' + esc(c.line) + '</p>' +
+      '<div class="tc-price">' + esc(c.price) + '</div>' +
+      '<div class="tc-divider"></div>' +
+      '<div class="tc-foot">' + esc(c.footer) + '</div>' +
+      '<div class="tc-note">' + esc(c.note) + '</div>';
+  }
+
+  function openTeaserModal() {
+    var p = PreviewPremium.get(state.premium);
+    if (!p || !state.premiumData) return;
+    var card = $('#teaser-card');
+    card.className = 'teaser-card' + (p.adult ? ' is-adult' : '');
+    card.innerHTML = teaserCardHTML(state.premiumData);
+    openModal('#teaser-modal');
+  }
+
+  async function shareTeaser() {
+    var p = PreviewPremium.get(state.premium);
+    if (!p) return;
+    var text = PreviewPremium.shareText(p);
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: '사주콘 · ' + p.name, text: text });
+        toast('티저 문구를 공유했어요');
+        return;
+      }
+    } catch (e) {
+      if (e && e.name === 'AbortError') return;
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      toast('티저 문구를 복사했어요');
+    } catch (e2) {
+      toast(text);
+    }
+  }
+
+  function bindPremiumEvents() {
+    var sec = $('#premium-section');
+    if (!sec) return;
+    sec.addEventListener('click', function (ev) {
+      var t = ev.target;
+      if (!t || !t.closest) return;
+      var card = t.closest('[data-premium]');
+      if (card) { openPremium(card.getAttribute('data-premium')); return; }
+      var tab = t.closest('.pr-tab[data-pr-tab]');
+      if (tab) {
+        state.premiumTab = Number(tab.getAttribute('data-pr-tab'));
+        state.premiumTeaser = null;
+        renderPremium();
+        return;
+      }
+      var lock = t.closest('[data-pr-lock]');
+      if (lock) {
+        var idx = Number(lock.getAttribute('data-pr-lock'));
+        state.premiumTeaser = (state.premiumTeaser === idx) ? null : idx;
+        renderPremium();
+        return;
+      }
+      if (t.closest('#btn-premium-close')) { state.premium = null; state.premiumTeaser = null; renderPremium(); return; }
+      if (t.closest('#btn-premium-buy')) { requestBuy(); return; }
+      if (t.closest('#btn-premium-share')) { openTeaserModal(); return; }
+    });
+    sec.addEventListener('keydown', function (ev) {
+      if (ev.key !== 'Enter' && ev.key !== ' ') return;
+      var t = ev.target;
+      var lock = t && t.closest ? t.closest('[data-pr-lock]') : null;
+      if (lock) { ev.preventDefault(); lock.click(); }
+    });
+    sec.addEventListener('change', function (ev) {
+      var sel = ev.target && ev.target.closest ? ev.target.closest('[data-premium-partner]') : null;
+      if (!sel) return;
+      var kind = sel.getAttribute('data-premium-partner');
+      if (kind === 'zodiac') state.partnerZodiac = sel.value;
+      else if (kind === 'sex') state.partnerSex = sel.value;
+      state.premiumTeaser = null;
+      renderPremium();
+    });
+  }
+
+  function bindModalEvents() {
+    document.addEventListener('click', function (ev) {
+      var c = ev.target && ev.target.closest ? ev.target.closest('[data-modal-close]') : null;
+      if (!c) return;
+      var w = c.getAttribute('data-modal-close');
+      if (w === 'age') cancelAge();
+      else if (w === 'pay') closeModal('#pay-modal');
+      else if (w === 'teaser') closeModal('#teaser-modal');
+    });
+    $('#btn-age-confirm').addEventListener('click', confirmAge);
+    $('#btn-age-cancel').addEventListener('click', cancelAge);
+    $('#btn-pay-close').addEventListener('click', function () { closeModal('#pay-modal'); });
+    $('#btn-pay-share').addEventListener('click', function () { closeModal('#pay-modal'); openTeaserModal(); });
+    $('#btn-teaser-close').addEventListener('click', function () { closeModal('#teaser-modal'); });
+    $('#btn-teaser-share').addEventListener('click', shareTeaser);
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key !== 'Escape') return;
+      if ($('#age-modal') && !$('#age-modal').hidden) cancelAge();
+      else if ($('#pay-modal') && !$('#pay-modal').hidden) closeModal('#pay-modal');
+      else if ($('#teaser-modal') && !$('#teaser-modal').hidden) closeModal('#teaser-modal');
+    });
+  }
+
   function renderReading() {
     if (!state.chart) return;
     var R = buildReading();
@@ -694,6 +980,7 @@
     renderLucky(R);
     renderGifts();
     renderChemi();
+    if (window.PreviewPremium) renderPremium();
   }
 
   /* =========================================================
@@ -1218,6 +1505,9 @@
 
     $('#btn-back').addEventListener('click', backToForm);
     $('#btn-again-bottom').addEventListener('click', backToForm);
+
+    bindPremiumEvents();
+    bindModalEvents();
   }
 
   /* =========================================================
@@ -1281,6 +1571,10 @@
     chemi: currentChemi,
     bubbleText: bubbleText,
     setTab: setTab,
+    premium: function () { return state.premiumData; },
+    openPremium: openPremium,
+    requestBuy: requestBuy,
+    openTeaser: openTeaserModal,
     checkIn: checkIn,
     nextDay: nextDayTest,
     setState: function (patch) {
